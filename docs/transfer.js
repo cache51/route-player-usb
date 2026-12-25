@@ -1,13 +1,25 @@
-// This marker is local to a browser profile. It is never sent to the server.
+// Pin the expected bytes independently of the counter. Keep GitHub as a fallback.
 export const release = {
   version: '0.5.1',
   bytes: 5892889,
   sha256: 'd5c60f58a4929827bedd920380b8417faff082e39619f326cb953b9ed341a8d9'
 };
-const endpoint = 'https://route-player-usb-downloads.cache501.chatgpt.site/v1/' + release.version;
+export const beta = {
+  version: '0.6.0-beta1',
+  bytes: 5895241,
+  sha256: '9cb4343289a903a5a6a5c92b5222b6b11c2d8afb7754b86a8a532a7e336ebb17'
+};
+const releases = [release, beta];
+export const filename = build => 'Route-Player-' + build.version + '.apk';
+export function releaseFor(href) {
+  return releases.find(build => href === 'https://github.com/cache51/route-player-usb/releases/download/v'
+    + build.version + '/' + filename(build));
+}
+const endpoint = build => 'https://route-player-usb-downloads.cache501.chatgpt.site/v1/' + build.version;
 const options = {credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', redirect: 'error'};
 export const excluded = 'route-player:exclude-my-browser';
-const marker = 'route-player:counted:' + release.version;
+// The existing 0.5.1 marker stays valid. The browser exclusion covers every version.
+const marker = build => 'route-player:counted:' + build.version;
 export const sources = new Map([
   ['roonlabs','r/roonlabs'], ['droidappshowcase','r/DroidAppShowcase'],
   ['asr','Audio Science Review'], ['readme','the GitHub README'],
@@ -19,20 +31,21 @@ export function channel(url) {
   return tags.length === 1 && sources.has(tags[0]) ? tags[0] : 'unattributed';
 }
 
-export function allowed(storage, nav) {
+export function allowed(storage, nav, build = release) {
   try {
     return Boolean(storage && nav.globalPrivacyControl !== true && nav.doNotTrack !== '1'
-      && !storage.getItem(excluded) && !storage.getItem(marker));
+      && releases.includes(build) && !storage.getItem(excluded) && !storage.getItem(marker(build)));
   } catch { return false; }
 }
 
-export async function verifiedFile(signal) {
-  const response = await fetch(endpoint + '/file', {...options, signal});
+export async function verifiedFile(signal, build = release) {
+  if (!releases.includes(build)) throw Error('Unknown release');
+  const response = await fetch(endpoint(build) + '/file', {...options, signal});
   if (response.status !== 200) throw Error('Transfer failed');
   const bytes = await response.arrayBuffer();
-  if (bytes.byteLength !== release.bytes) throw Error('Incomplete file');
+  if (bytes.byteLength !== build.bytes) throw Error('Incomplete file');
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
-  if (Array.from(digest,b => b.toString(16).padStart(2,'0')).join('') !== release.sha256) {
+  if (Array.from(digest,b => b.toString(16).padStart(2,'0')).join('') !== build.sha256) {
     throw Error('File checksum mismatch');
   }
   return {bytes, ticket: response.headers.get('X-Transfer')};
@@ -40,17 +53,18 @@ export async function verifiedFile(signal) {
 
 // This runs only after an explicit opt-in and a complete, verified transfer.
 // Prefer missing one count to double counting a retry after a network error.
-export async function reportOnce({storage, nav, ticket, source}) {
-  if (!ticket || !sources.has(source)) return false;
+export async function reportOnce({storage, nav, ticket, source, build = release}) {
+  if (!ticket || !sources.has(source) || !releases.includes(build)) return false;
+  const key = marker(build);
   const claim = () => {
-    if (!allowed(storage,nav)) return false;
-    storage.setItem(marker,'yes');
-    return storage.getItem(marker) === 'yes';
+    if (!allowed(storage,nav,build)) return false;
+    storage.setItem(key,'yes');
+    return storage.getItem(key) === 'yes';
   };
   try {
-    const first = nav.locks ? await nav.locks.request(marker,claim) : claim();
+    const first = nav.locks ? await nav.locks.request(key,claim) : claim();
     if (!first) return false;
-    const response = await fetch(endpoint + '/complete',{
+    const response = await fetch(endpoint(build) + '/complete',{
       ...options, method:'POST', body:ticket + '|' + source, keepalive:true
     });
     return response.status === 204;

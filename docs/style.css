@@ -73,12 +73,19 @@ h1 em {
   background-clip:text; -webkit-text-fill-color:transparent;
 }
 .pitch p { font-size:clamp(17px,1.35vw,20px); letter-spacing:-.009em; line-height:1.62; color:#c6c5c9; width:min(485px,80%) }
-.actions { gap:14px; margin:34px 0 17px }
+.actions { margin:32px 0 16px }
+.actions,.builds { display:flex; gap:14px }
 .btn { justify-content:center; border-radius:10px; padding:15px 24px; gap:11px; min-height:56px; font-size:16px; line-height:1.25; font-weight:640; letter-spacing:-.012em; transition:background-color .2s,border-color .2s,transform .2s }
 .primary { background:linear-gradient(115deg,#ffdc9c 0%,#f6c174 100%); color:#21180b; box-shadow:0 6px 28px #ffbd5810,0 1px 0 #fff5 inset }
 .primary svg { stroke-width:2.15 }
 .primary:hover { background:#ffdfaa; transform:translateY(-2px) }
 .outline:hover,.repo:hover { border-color:#b5925e; background-color:#f9c8800a }
+.build { text-align:left; padding:14px 22px; white-space:nowrap }
+.build small { display:block; font-size:.875rem; margin-top:4px; font-weight:500; letter-spacing:0 }
+.build.beta { color:var(--gold); border-color:#d29c57a1; background:#211b14 }
+.build.beta:hover { background:#34291b; border-color:var(--gold); transform:translateY(-2px) }
+.build.beta small { color:#efdec3 }
+.version a { text-decoration:underline; text-underline-offset:4px; text-decoration-color:#ffffff52 }
 .version { color:var(--soft); gap:12px; font-size:13px; letter-spacing:.015em; font-variant-numeric:tabular-nums }
 .version i { width:3px; height:3px; border-radius:50%; background:currentColor; opacity:.7 }
 .scene { width:50.5%; position:absolute; right:-.5%; pointer-events:none; z-index:0 }
@@ -109,6 +116,9 @@ h1 em {
 .section h2,.download h2 { font-size:clamp(36px,3.3vw,52px); font-weight:580; letter-spacing:-.045em; line-height:1.13; margin:16px 0 22px }
 .section p,.section dd,.download p { color:var(--secondary); text-wrap:pretty }
 .section .intro { max-width:785px; font-size:18px; line-height:1.7 }
+.lms { border-bottom:1px solid var(--line); align-items:center }
+.lms .precaution { margin-bottom:20px }
+.lms .precaution strong { color:var(--gold) }
 strong { font-weight:600; color:var(--text) }
 .demo { display:grid; grid-template-columns: .82fr 1.18fr; align-items:center; gap:6%; border-bottom:1px solid var(--line) }
 .demo figure { min-width:0 }
@@ -180,12 +190,17 @@ html:has(dialog[open]) { overflow:hidden }
   nav { margin:0 }
   .cols { gap:6% }
 }
+@media (max-width: 1070px) {
+  .bar { gap:18px }
+  nav { gap:16px; font-size:14px; white-space:nowrap }
+  .repo .out { display:none }
+}
 @media (max-width: 930px) {
   :root { --head:72px }
   .bar { gap:20px }
   .brand { font-size:19px; gap:9px }
   .brand img { width:35px }
-  nav { gap:18px; font-size:14px }
+  nav { gap:14px; font-size:14px; white-space:nowrap }
   .repo { padding:9px 12px; gap:7px }
   .hero-inner { min-height:500px; padding:58px 0 78px }
   .hero::before { height:40%;opacity:.65 }
@@ -195,6 +210,9 @@ html:has(dialog[open]) { overflow:hidden }
   .scene { width:52%; right:-3% }
   .btn { padding:14px 17px; min-height:50px; font-size:15px; gap:8px }
   .actions { gap:10px; margin:26px 0 16px }
+  .build { padding:13px 14px }
+  .build small { font-size:.8125rem }
+  .download .wrap { align-items:flex-start; flex-direction:column; gap:24px }
   .capabilities .wrap { padding-block:28px }
   .capabilities .wrap>div { flex-direction:column; align-items:flex-start; padding-right:14px }
   .capabilities .wrap>div:last-child { padding-right:0 }
@@ -206,7 +224,7 @@ html:has(dialog[open]) { overflow:hidden }
   footer { flex-wrap:wrap; gap:20px }
   footer p { order:3; width:100% }
 }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   :root { --head:66px; --gutter:6vw }
   .bar { gap:14px }
   .menu:not([hidden]) { display:grid; align-content:center; justify-items:center; width:40px; height:44px; margin-right:-8px; gap:6px }
@@ -225,6 +243,7 @@ html:has(dialog[open]) { overflow:hidden }
   .hero { background:radial-gradient(ellipse at 83% 80%,#32251b66,transparent 60%),#0d0d0e }
   .hero::before { height:48%; background-size:auto 92%; background-position:38% 50%; opacity:1 }
   .pitch,.pitch p { width:100%; max-width:100% }
+  .version { flex-wrap:wrap; row-gap:7px }
   .pitch p { margin-inline:auto; width:min(100%,435px); font-size:17px; line-height:1.55 }
   h1 { font-size:clamp(37px,10.8vw,66px); margin:18px 0 20px }
   .actions,.version,.pitch .kicker { justify-content:center }
@@ -250,13 +269,18 @@ html:has(dialog[open]) { overflow:hidden }
   footer .brand { font-size:18px }
   footer div { flex-wrap:wrap }
 }
+@media (max-width: 480px) {
+  .actions,.builds { display:grid; grid-template-columns:1fr; width:100%; gap:12px }
+  .build { width:100%; min-height:60px; padding:12px 20px; font-size:1rem; gap:14px; justify-content:flex-start }
+  .build small { margin-top:2px; font-size:.875rem }
+  .builds .sums { margin:7px 0 }
+}
 @media (max-width: 440px) {
   .brand { font-size:18px; gap:7px }
   .brand img { width:31px }
   .hero-inner { padding-top:42px; gap:25px }
   .pitch p { font-size:16px }
   .actions { gap:9px }
-  .actions .btn { padding:13px 15px; font-size:14px; gap:7px; flex:1 1 auto; white-space:nowrap }
   .actions svg { width:18px; height:18px }
   .version { font-size:12px; gap:9px }
 
@@ -265,8 +289,10 @@ html:has(dialog[open]) { overflow:hidden }
   .bar { gap:10px }
   .brand { font-size:16px }
   .pitch .kicker { font-size:9px }
-  .actions .btn { padding-inline:9px; gap:5px; font-size:13px }
   .version { gap:6px }
+}
+@media (max-width: 400px) {
+  .version span,.version span+i { display:none }
 }
 @media (prefers-reduced-motion:reduce) {
   html { scroll-behavior:auto }

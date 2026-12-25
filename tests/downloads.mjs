@@ -1,13 +1,61 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { channel, allowed, verifiedFile, reportOnce, release, excluded } from '../docs/transfer.js';
+import { channel, allowed, verifiedFile, reportOnce, release, beta, releaseFor, filename, excluded } from '../docs/transfer.js';
 
 const url = 'https://cache51.github.io/route-player-usb/?from=';
 const profile = () => {
   const data = new Map();
   return {setItem:(k,v)=>data.set(k,v),getItem:k=>data.get(k)};
 };
+test('hero and footer both link to each exact release, even without JavaScript',()=>{
+  const html = readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+  const links = [...html.matchAll(/href="([^"]+\.apk)"/g)].map(match=>match[1]);
+  assert.deepEqual(links.map(releaseFor),[release,beta,release,beta]);
+  assert.equal(releaseFor(links[1].replace('cache51','other')),undefined);
+  assert.equal(releaseFor(links[1].replace('v0.6.0-beta1','v0.5.1')),undefined);
+  assert.equal(filename(beta),'Route-Player-0.6.0-beta1.apk');
+});
+test('old and new counts stay separate for the same browser, including the legacy marker',async t=>{
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    calls.push([url,options.body]);
+    return new Response(null,{status:204});
+  });
+  const storage=profile();
+  const first={storage,nav:{},source:'asr',ticket:'original'};
+  const second={...first,build:beta,source:'roonlabs',ticket:'new'};
+  assert.equal(await reportOnce(first),true);
+  assert.equal(storage.getItem('route-player:counted:0.5.1'),'yes');
+  assert.equal(allowed(storage,{},beta),true);
+  assert.deepEqual(await Promise.all([reportOnce(second),reportOnce({...second,source:'asr'})]),[true,false]);
+  assert.equal(await reportOnce(first),false);
+  assert.deepEqual(calls.map(([url,body])=>[new URL(url).pathname,body]),[
+    ['/v1/0.5.1/complete','original|asr'],['/v1/0.6.0-beta1/complete','new|roonlabs']
+  ]);
+  const excludedProfile=profile();
+  excludedProfile.setItem(excluded,'yes');
+  for (const build of [release,beta]) {
+    assert.equal(await reportOnce({...first,build,storage:excludedProfile}),false);
+    assert.equal(allowed(profile(),{globalPrivacyControl:true},build),false);
+    assert.equal(allowed(profile(),{doNotTrack:'1'},build),false);
+  }
+  assert.equal(calls.length,2);
+});
+test('beta delivery checks its own URL, byte count and SHA-256',{skip:!process.env.CHECK_BETA},async t=>{
+  const bytes=readFileSync(process.env.CHECK_BETA);
+  t.mock.method(globalThis,'fetch',async (url,opts)=>{
+    assert.equal(new URL(url).pathname,'/v1/0.6.0-beta1/file');
+    assert.equal(opts.credentials,'omit');
+    return new Response(bytes,{headers:{'X-Transfer':'beta-proof'}});
+  });
+  const data=await verifiedFile(undefined,beta);
+  assert.equal(data.ticket,'beta-proof');
+  assert.deepEqual(Buffer.from(data.bytes),bytes);
+  bytes[0]^=1;
+  await assert.rejects(verifiedFile(undefined,beta),/checksum/);
+  await assert.rejects(verifiedFile(undefined, {...beta,version:'0.6.1'}), /Unknown release/);
+});
 test('only explicitly tagged channels, with a safe fallback', () => {
   for (const tag of ['asr','droidappshowcase','roonlabs','readme']) {
     assert.equal(channel(url+tag+'#download'),tag);

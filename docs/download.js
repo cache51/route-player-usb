@@ -1,4 +1,4 @@
-import {release, excluded, allowed, channel, sources, verifiedFile, reportOnce} from './transfer.js';
+import {releaseFor, filename, excluded, allowed, channel, sources, verifiedFile, reportOnce} from './transfer.js?v=060b1';
 
 const byId = id => document.getElementById(id);
 const dialog = byId('download-choice');
@@ -44,14 +44,16 @@ if (internal && permanentlyExcluded) {
   byId('download').scrollIntoView();
 }
 
-const canCount = () => !internal && allowed(storage,navigator) && window.crypto?.subtle && window.AbortController;
+const canCount = build => !internal && allowed(storage,navigator,build) && window.crypto?.subtle && window.AbortController;
 byId('channel').textContent = sources.get(source);
-const downloads = document.querySelectorAll('a.primary[href$=".apk"]');
+const downloads = document.querySelectorAll('a[href$=".apk"]');
 for (const link of downloads) {
   link.addEventListener('click', event => {
+    const build = releaseFor(link.href);
     if (event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-        !canCount() || !dialog.showModal || !link.href.endsWith('/Route-Player-'+release.version+'.apk')) return;
+        !build || !canCount(build) || !dialog.showModal) return;
     event.preventDefault();
+    byId('download-title').textContent = 'Route Player USB ' + build.version;
     byId('fallback').href = byId('direct').href = link.href;
     dialog.showModal();
   });
@@ -72,21 +74,22 @@ dialog.addEventListener('close', () => {
 
 byId('measured').addEventListener('click', async () => {
   if (busy) return;
-  if (!canCount()) { byId('direct').click(); return; }
+  const build = releaseFor(byId('direct').href);
+  if (!build || !canCount(build)) { byId('direct').click(); return; }
   byId('download-options').hidden = byId('download-info').hidden = true;
   const message = byId('download-progress');
-  message.textContent = 'Downloading and verifying the APK…';
+  message.textContent = 'Downloading and verifying ' + build.version + '…';
   const controller = busy = new AbortController();
   const timer = setTimeout(() => controller.abort(),90000);
   try {
-    const {bytes,ticket} = await verifiedFile(controller.signal);
+    const {bytes,ticket} = await verifiedFile(controller.signal,build);
     if (busy !== controller || controller.signal.aborted) return;
-    save.download = 'Route-Player-' + release.version + '.apk';
+    save.download = filename(build);
     save.href = URL.createObjectURL(new Blob([bytes],{type:'application/vnd.android.package-archive'}));
     save.hidden = false;
     message.textContent = 'APK verified. If the download didn’t start, use the button below.';
     save.click();
-    void reportOnce({storage,nav:navigator,ticket,source});
+    void reportOnce({storage,nav:navigator,ticket,source,build});
   } catch {
     if (busy !== controller) return;
     message.textContent = 'The verified download couldn’t finish. You can still get the APK directly from GitHub.';
