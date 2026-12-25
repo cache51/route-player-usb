@@ -1,8 +1,10 @@
+<a href="https://cache51.github.io/route-player-usb/"><img src="docs/assets/route-player.svg" width="76" alt="Route Player USB website"></a>
+
 # Route Player USB · Roon playback on Android
 
 **Use an Android phone or a Sony Walkman as a Roon zone for an external USB DAC.** Route Player receives audio from Roon Server over your local network. Its built-in USB audio driver sends integer PCM directly to a supported DAC, bypassing the Android mixer without root.
 
-[Download Route Player 0.5.0 for Android](https://github.com/cache51/route-player-usb/releases/download/v0.5.0/Route-Player-0.5.0.apk) · [Release notes](https://github.com/cache51/route-player-usb/releases/tag/v0.5.0) · [Verify bit-perfect playback](#verify-bit-perfect-playback) · [Build from source](#build-from-source) · [MIT license](LICENSE)
+[Website and quick start](https://cache51.github.io/route-player-usb/) · [Download Route Player 0.5.0 for Android](https://github.com/cache51/route-player-usb/releases/download/v0.5.0/Route-Player-0.5.0.apk) · [Release notes](https://github.com/cache51/route-player-usb/releases/tag/v0.5.0) · [Verify bit-perfect playback](#verify-bit-perfect-playback) · [Build from source](#build-from-source) · [MIT license](LICENSE)
 
 > [!WARNING]
 > **USB Direct can send full-level audio.** Disconnect headphones, speakers and downstream amplifiers during setup and verification. Before listening, stop playback and turn down your DAC or amplifier using its physical volume control. Android volume keys and Roon's slider cannot be relied on to reduce the level.

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 90" fill="none">
+  <title>Route Player USB</title>
+  <g stroke="#F6C77F" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 9H33Q39 9 45 13L98 45 45 77Q39 81 34 81"/>
+    <path d="M6 45H10C22 45 21 27 34 27S49 45 63 45H96"/>
+    <path d="M6 79H9C22 79 23 50 36 50S48 61 60 61H71"/>
+  </g>
+</svg>
