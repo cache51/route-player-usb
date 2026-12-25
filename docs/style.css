@@ -91,6 +91,12 @@ h1 em {
     linear-gradient(to bottom,transparent,#000 3.5%,#000 97%,transparent);
   mask-composite:intersect;
 }
+/* Use the live brand asset in the illustrated handset header as well. */
+.scene::after {
+  content:''; position:absolute; left:32.77%; top:9.12%; width:3.16%; height:3.16%;
+  border-radius:35%; transform:rotate(5deg) skewX(-9deg);
+  background:#0c0c0e url('assets/route-player.svg') center / 87% auto no-repeat;
+}
 .capabilities { background:#111113; border-block:1px solid var(--line) }
 .capabilities .wrap { display:grid; grid-template-columns:1fr 1fr 1fr; padding:38px 0 }
 .capabilities .wrap>div { display:flex; align-items:center; gap:20px }

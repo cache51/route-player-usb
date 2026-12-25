@@ -1,0 +1,6 @@
+<resources>
+    <color name="logo_gold">#F6C77F</color>
+    <color name="launcher_background">#141415</color>
+    <!-- The three open paths from docs/assets/route-player.svg, in its 104 x 90 viewBox. -->
+    <string name="logo_path" translatable="false">M7 9H33Q39 9 45 13L98 45 45 77Q39 81 34 81 M6 45H10C22 45 21 27 34 27S49 45 63 45H96 M6 79H9C22 79 23 50 36 50S48 61 60 61H71</string>
+</resources>

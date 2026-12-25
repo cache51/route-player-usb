@@ -2,12 +2,13 @@ apply plugin: 'com.android.application'
 android {
     namespace 'dev.routelab.direct'
     compileSdk 34
+    buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'dev.routelab.direct'
         minSdk 26
         targetSdk 34
-        versionCode 11
-        versionName '0.5.0'
+        versionCode 12
+        versionName '0.5.1'
     }
     sourceSets {
         main.jniLibs.srcDirs = ["$buildDir/wired"]

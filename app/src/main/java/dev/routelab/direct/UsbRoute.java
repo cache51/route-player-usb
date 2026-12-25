@@ -76,7 +76,7 @@ final class UsbRoute implements Closeable {
     void arm(String ip){
         if(armed)return;
         armed=true;problem="";autoServer=ip;
-        event("ARM v0.5.0");
+        event("ARM v"+BuildConfig.VERSION_NAME);
         scan();
     }
     String label(){

@@ -6,7 +6,8 @@
     <permission android:name="dev.routelab.direct.USB_RESULT" android:protectionLevel="signature"/>
     <uses-permission android:name="dev.routelab.direct.USB_RESULT"/>
     <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
-    <application android:label="Route Player" android:icon="@drawable/mark" android:theme="@style/Player"
+    <application android:label="Route Player" android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher" android:theme="@style/Player"
         android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".PlayerActivity" android:exported="true" android:launchMode="singleTop">
             <intent-filter>

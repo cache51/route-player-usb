@@ -291,7 +291,7 @@ public final class PlayerActivity extends Activity {
         String detail=p.usb.armed?"Direct USB audio · stereo PCM · fixed gain. The payload checksum covers source frames from completed USB transfers. It cannot measure internal DAC processing.":Playback.SONY?"Direct output requires wired headphones and the source rate. 24-bit audio uses a 32-bit container. Android routing cannot verify Sony’s DSP.":
                 "AAudio follows your Android media output. The rate shown is the app’s input to Android. The system, Bluetooth codec or device may resample or process audio. Wide PCM can use float32, which may round 32-bit samples. No bit-perfect claim.";
         notice("Signal path",p.item.name+"\n"+route+"\n\n"+(p.receiver==null?"":"Roon Server · "+p.server()+"\nSqueezebox · unencrypted LAN\n\n")+p.proof+detail+"\n\nLast complete silent test\n"+last
-                +"\n\nRoute Player 0.5.0   ·   "+Build.MODEL+"   ·   Android "+Build.VERSION.RELEASE);
+                +"\n\nRoute Player "+BuildConfig.VERSION_NAME+"   ·   "+Build.MODEL+"   ·   Android "+Build.VERSION.RELEASE);
     }
     private void notice(String heading,String text){
         new AlertDialog.Builder(this).setTitle(heading).setMessage(text).setPositiveButton("Close",null).show();

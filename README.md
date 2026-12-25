@@ -4,13 +4,13 @@
 
 **Use an Android phone or a Sony Walkman as a Roon zone for an external USB DAC.** Route Player receives audio from Roon Server over your local network. Its built-in USB audio driver sends integer PCM directly to a supported DAC, bypassing the Android mixer without root.
 
-[Website and quick start](https://cache51.github.io/route-player-usb/) · [Download Route Player 0.5.0 for Android](https://github.com/cache51/route-player-usb/releases/download/v0.5.0/Route-Player-0.5.0.apk) · [Release notes](https://github.com/cache51/route-player-usb/releases/tag/v0.5.0) · [Verify bit-perfect playback](#verify-bit-perfect-playback) · [Build from source](#build-from-source) · [MIT license](LICENSE)
+[Website and quick start](https://cache51.github.io/route-player-usb/) · [Download Route Player 0.5.1 for Android](https://github.com/cache51/route-player-usb/releases/download/v0.5.1/Route-Player-0.5.1.apk) · [Release notes](https://github.com/cache51/route-player-usb/releases/tag/v0.5.1) · [Verify bit-perfect playback](#verify-bit-perfect-playback) · [Build from source](#build-from-source) · [MIT license](LICENSE)
 
 > [!WARNING]
 > **USB Direct can send full-level audio.** Disconnect headphones, speakers and downstream amplifiers during setup and verification. Before listening, stop playback and turn down your DAC or amplifier using its physical volume control. Android volume keys and Roon's slider cannot be relied on to reduce the level.
 
 > [!IMPORTANT]
-> **Version 0.5.0 automatically detects compatible USB Audio Class 1 and 2 DACs.** See [compatibility](#compatibility) for the supported formats and hardware tests. The app supplies its own Roon endpoint. Other Android apps keep their own audio routes.
+> **Version 0.5.1 brings the new Route Player logo to the Android launcher, player header and playback notification.** USB Direct automatically detects compatible USB Audio Class 1 and 2 DACs. See [compatibility](#compatibility) for the supported formats and hardware tests. The app supplies its own Roon endpoint. Other Android apps keep their own audio routes.
 
 ## Screenshots
 
@@ -22,7 +22,7 @@
 
 **1. Tap USB Direct** · **2. Enter your Roon Server address** · **3. Connect your DAC**
 
-These screens show the 0.5.0 APK on an Android emulator. The right-hand screen shows the local USB check with the server field left blank. The USB meter only turns green during playback with the DAC attached. Tap any screenshot to enlarge it.
+These screens show the 0.5.1 APK on an Android emulator. The right-hand screen shows the local USB check with the server field left blank. The USB meter only turns green during playback with the DAC attached. Tap any screenshot to enlarge it.
 
 ## How it works
 
@@ -45,7 +45,7 @@ This is an independent, experimental software endpoint. Roon does not officially
 
 ## Compatibility
 
-| Component | Support in 0.5.0 |
+| Component | Support in 0.5.1 |
 | --- | --- |
 | Android host | Android 8.0 or newer, with [USB host mode](https://developer.android.com/develop/connectivity/usb/host) for USB Direct. Both the OS and hardware must allow access to the DAC. |
 | Devices used for playback | Samsung Galaxy Z Fold7 (`SM-F966U1`) and Sony Walkman `NW-WM1ZM2`. Other Android hosts are unverified. |
@@ -78,7 +78,7 @@ You can look up the DAC's vendor and product IDs in the USB hardware information
 
 ### 1. Install the app
 
-1. Download [Route-Player-0.5.0.apk](https://github.com/cache51/route-player-usb/releases/download/v0.5.0/Route-Player-0.5.0.apk) from the GitHub prerelease or [build it from source](#build-from-source). The release includes [SHA-256 checksums](https://github.com/cache51/route-player-usb/releases/download/v0.5.0/SHA256SUMS). The application ID is `dev.routelab.direct`.
+1. Download [Route-Player-0.5.1.apk](https://github.com/cache51/route-player-usb/releases/download/v0.5.1/Route-Player-0.5.1.apk) from the GitHub prerelease or [build it from source](#build-from-source). The release includes [SHA-256 checksums](https://github.com/cache51/route-player-usb/releases/download/v0.5.1/SHA256SUMS). The application ID is `dev.routelab.direct`.
 2. Open the APK on Android and follow the installation prompt. If you enable installation from this file source, you can turn that permission off after installation.
 3. Launch **Route Player**. Seeing **Silent reference** and 44.1 kHz initially is normal. The initial selection contains four seconds of silence.
 
@@ -192,7 +192,7 @@ Look for **PASS — full track matched** or `"wholeTrackVerified": true`. The ve
 | USB zone missing in Roon | Enter the correct Roon Server IPv4 address in **USB Direct**. Confirm Squeezebox Support, then look under **Settings → Audio** before checking the zone picker. Enable the device once. |
 | Zone visible but playback never begins | Check the phone for the USB permission prompt or an error in the silence check. Confirm the USB zone has Fixed volume. |
 | Stuck waiting for a DAC | Check USB audio mode, USB host support, a data-capable cable and adequate DAC power. Close other apps that may hold the device. |
-| Descriptor mismatch or clock rejected | Check the version under **Signal path**. Upgrade from 0.4.1. If 0.5.0 rejects a format, try a stereo PCM file at a rate the DAC supports. Record the model and USB identifiers before filing an issue. |
+| Descriptor mismatch or clock rejected | Check the version under **Signal path**. Upgrade from 0.4.1. If 0.5.1 rejects a format, try a stereo PCM file at a rate the DAC supports. Record the model and USB identifiers before filing an issue. |
 | Meter says SHARED or DIRECT | Stop the current zone and start **USB Direct**. Select the Squeezebox USB zone in Roon and look for **USB** on the meter. |
 | Playback stops on detach or audio focus loss | Pause other apps, reconnect, arm USB again and wait for the silent test to finish. |
 | Checksum fails | Check for resampling, DSP, volume leveling, a different master, a seek, a partial play or a second track in the log. A rate match by itself is insufficient. |

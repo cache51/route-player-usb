@@ -1,0 +1,3 @@
+<!-- Center a 54dp mark in the 108dp adaptive layer, inside the circular safe zone. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/mark" android:inset="25%"/>
