@@ -1,4 +1,4 @@
-"""Calculate independent input and USB PCM32 fingerprints without persisting music."""
+"""Calculate independent input and USB PCM fingerprints without persisting music."""
 from reference import reference
 import hashlib
 import json
@@ -17,6 +17,7 @@ def usb_reference(path, tail_frames=None):
         ref.update(scope="excerpt", trackFrames=ref["frames"], startFrame=offset,
                    frames=tail_frames, bytes=tail_frames*4)
     sha = hashlib.sha256()
+    packed = hashlib.sha256()
     count = crc = 0
     decode = ["flac", "-sdc", "--force-raw-format", "--endian=little", "--sign=signed", f"--skip={offset}", path]
     filtered = ["-af", f"atrim=start_sample={offset}"] if offset else []
@@ -34,6 +35,12 @@ def usb_reference(path, tail_frames=None):
                 narrow.update(raw)
                 source_crc = zlib.crc32(raw, source_crc)
                 nonzero += sum(n != 0 for n in memoryview(raw).cast("h"))
+            pcm24 = bytearray(len(block)//4*3)
+            for i in range(3):
+                pcm24[i::3] = block[i+1::4]
+            if ref["sourceBits"] == 24 and raw != pcm24:
+                raise ValueError("FLAC PCM24 differs from FFmpeg")
+            packed.update(pcm24)
             sha.update(block)
             crc = zlib.crc32(block, crc)
             count += len(block)
@@ -41,7 +48,7 @@ def usb_reference(path, tail_frames=None):
             raise ValueError("Incomplete PCM32 decode")
     if tail_frames:
         ref.update(sha256=narrow.hexdigest(), crc32=f"{source_crc:08x}", nonZeroSamples=nonzero)
-    ref.update(usbBytes=count, usbSha256=sha.hexdigest(), usbCrc32=f"{crc:08x}")
+    ref.update(usbBytes=count, usb24Sha256=packed.hexdigest(), usbSha256=sha.hexdigest(), usbCrc32=f"{crc:08x}")
     return ref
 
 

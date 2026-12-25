@@ -6,7 +6,10 @@
 #include <cstdlib>
 int main(int argc,char **argv){
     Stream input(stdin);
-    if(argc!=4 || !input.open(argv[1],atoi(argv[2]),atoi(argv[3])))return 2;
+    if(argc!=5 || !input.open(argv[1],atoi(argv[2]),atoi(argv[3])))return 2;
+    unsigned slotBytes=atoi(argv[4]);
+    assert(slotBytes*8>=input.bits && slotBytes<=4);
+    const unsigned bpf=slotBytes*2;
     Pipeline<Stream> pipeline(input,0,16);
     uac::PacketClock clock(input.rate);
     picosha2::hash256_one_by_one output;
@@ -19,16 +22,16 @@ int main(int argc,char **argv){
         // Small changes in clock feedback should affect only the packet boundaries.
         if(!(packets%8))assert(clock.accept(nominal+((packets%16)?31:-31)));
         auto target=clock.next();
-        assert(target && target*8<=sizeof(bytes));
+        assert(target && target*bpf<=sizeof(bytes));
         size_t used=0;
         while(slot && used<target){
             size_t count=std::min<size_t>(target-used,slot->frames-offset);
-            uac::pack(bytes+used*8,slot->data+offset*input.frameBytes(),count,input.bits);
+            uac::pack(bytes+used*bpf,slot->data+offset*input.frameBytes(),count,input.bits,slotBytes);
             used+=count;
             offset+=count;
             if(offset==slot->frames){pipeline.confirm();offset=0;slot=pipeline.next();}
         }
-        output.process(bytes,bytes+8*used);
+        output.process(bytes,bytes+bpf*used);
         frames+=used;
         ++packets;
     }

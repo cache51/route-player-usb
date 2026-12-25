@@ -64,6 +64,37 @@ class UsbEvidence(unittest.TestCase):
             with self.assertRaises(ValueError):
                 capture(self.lines[:cut])
 
+    def test_descriptor_selected_outputs(self):
+        run = capture(self.lines)
+        gr = dict(run["profile"], profile="20b1:3008", uac="2", config="1", control="0", bits="32",
+                  slot="4", maxPacket="784", ticks="8000", sync="1", rateMode="clock", alt="1")
+        self.assertTrue(all(evaluate(self.ref,dict(run,profile=gr)).values()))
+        for k,v in (("bits","15"),("out","81"),("feedback","00"),("ticks","0"),("slot","2"),
+                    ("control","1"),("maxPacket","32"),("alt","0"),("clock","0"),("uac","3")):
+            self.assertFalse(all(evaluate(self.ref,dict(run,profile=dict(gr,**{k:v}))).values()))
+        # Full-speed adaptive endpoint, no feedback URBs, narrower USB containers.
+        for width in [16,24]:
+            uac1 = dict(gr,uac="1",control="2",interface="3",clock="0",selector="0",sync="2",feedback="00",
+                        speed="2",ticks="1000",slot=str(width//8),bits=str(width),rateMode="endpoint")
+            digest = self.ref["sha256" if width==16 else "usb24Sha256"]
+            stream = dict(run,profile=uac1,feedback=0,rejectedFeedback=0,packets=1040,containerBits=width,
+                          timing=dict(run["timing"],ignoredBeforeAudio=0),usbSha256=digest)
+            self.assertTrue(all(evaluate(self.ref,stream).values()))
+            self.assertFalse(all(evaluate(self.ref,dict(stream,usbSha256=self.ref["usbSha256"])).values()))
+        with self.assertRaises(ValueError):
+            capture([line.replace("ATTACH 20b1:307c","ATTACH 20b1:3008") for line in self.lines])
+        with self.assertRaises(ValueError):
+            capture([line.replace("audio=0,1","audio=0,3") for line in self.lines])
+        self.assertTrue(capture([line.replace("44100 176400","48000 192000") for line in self.lines]))
+
+    def test_packed_24_reference(self):
+        raw = b"".join(((i*7919) & 0xffffff).to_bytes(3,"little") for i in range(88200))
+        path = self.base / "vector24.flac"
+        subprocess.run(["flac", "-s", "--force-raw-format", "--endian=little",
+                        "--sign=signed", "--channels=2", "--bps=24", "--sample-rate=44100",
+                        f"--input-size={len(raw)}", "-o", str(path), "-"], input=raw, check=True)
+        self.assertEqual(usb_reference(str(path))["usb24Sha256"],hashlib.sha256(raw).hexdigest())
+
     def test_freshness_and_device_separation(self):
         raw = "\n".join(self.lines)
         for event in ("ARM v0.4.1", "ZONE Transport s"):

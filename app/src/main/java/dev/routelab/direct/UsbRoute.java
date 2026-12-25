@@ -76,8 +76,24 @@ final class UsbRoute implements Closeable {
     void arm(String ip){
         if(armed)return;
         armed=true;problem="";autoServer=ip;
-        event("ARM v0.4.1");
+        event("ARM v0.5.0");
         scan();
+    }
+    String label(){
+        UsbDevice d=device;
+        return d==null?"Waiting for USB DAC":String.format(java.util.Locale.US,"%04x:%04x",d.getVendorId(),d.getProductId());
+    }
+    private static boolean audioOutput(UsbInterface f){
+        if(f.getInterfaceClass()!=UsbConstants.USB_CLASS_AUDIO || f.getInterfaceSubclass()!=2)return false;
+        for(int i=0;i<f.getEndpointCount();i++){
+            UsbEndpoint ep=f.getEndpoint(i);
+            if(ep.getDirection()==UsbConstants.USB_DIR_OUT && ep.getType()==UsbConstants.USB_ENDPOINT_XFER_ISOC)return true;
+        }
+        return false;
+    }
+    private static boolean audioDevice(UsbDevice d){
+        for(int i=0;i<d.getInterfaceCount();i++)if(audioOutput(d.getInterface(i)))return true;
+        return false;
     }
     private void scan(){
         if(!armed || device!=null || !problem.isEmpty())return;
@@ -85,14 +101,14 @@ final class UsbRoute implements Closeable {
         try{
             UsbDevice match=null;
             for(UsbDevice d:manager.getDeviceList().values()){
-                if(d.getVendorId()==0x20b1 && d.getProductId()==0x307c){
-                    if(match!=null){fail("Connect only one matching DAC.");return;}
+                if(audioDevice(d)){
+                    if(match!=null){fail("Connect only one USB audio output.");return;}
                     match=d;
                 }
             }
             if(match==null){main.postDelayed(poll,700);return;}
             device=match;
-            event("ATTACH 20b1:307c");
+            event("ATTACH "+label());
             if(manager.hasPermission(match)){authorize();return;}
             asking=true;
             PendingIntent p=PendingIntent.getBroadcast(context,37,new Intent(ACTION).setPackage(context.getPackageName()),
@@ -147,23 +163,13 @@ final class UsbRoute implements Closeable {
     private void lease(LocalSocket socket,UsbDevice d)throws IOException{
         OutputStream out=socket.getOutputStream();
         UsbInterface ac=null,as=null;
-        for(int i=0;i<d.getInterfaceCount();i++){
-            UsbInterface f=d.getInterface(i);
-            if(f.getInterfaceClass()!=UsbConstants.USB_CLASS_AUDIO || f.getAlternateSetting()!=0)continue;
-            if(f.getId()==0 && f.getInterfaceSubclass()==1)ac=f;
-            if(f.getId()==1 && f.getInterfaceSubclass()==2)as=f;
-        }
-        if(ac==null || as==null || !manager.hasPermission(d)){out.write(2);return;}
+        if(!manager.hasPermission(d)){out.write(2);return;}
         UsbDeviceConnection link=manager.openDevice(d);
         if(link==null){out.write(3);return;}
         boolean control=false,stream=false;
         try{
             byte[] raw=link.getRawDescriptors();
-            if(raw==null || raw.length<27 || raw.length>4096){out.write(4);return;}
-            control=link.claimInterface(ac,true);
-            if(!control){out.write(5);return;}
-            stream=link.claimInterface(as,true);
-            if(!stream){out.write(6);return;}
+            if(raw==null || raw.length<27 || raw.length>65535){out.write(4);return;}
             try(ParcelFileDescriptor copy=ParcelFileDescriptor.fromFd(link.getFileDescriptor())){
                 socket.setFileDescriptorsForSend(new FileDescriptor[]{copy.getFileDescriptor()});
                 out.write(new byte[]{1});
@@ -171,7 +177,38 @@ final class UsbRoute implements Closeable {
             }
             out.write(new byte[]{(byte)raw.length,(byte)(raw.length>>8)});
             out.write(raw);out.flush();
-            event("CLAIM audio=0,1 descriptorBytes="+raw.length);
+            // The renderer selects an alternate using the raw descriptors. Check the
+            // requested pair independently against Android before detaching any driver.
+            socket.setSoTimeout(6000);
+            DataInputStream in=new DataInputStream(socket.getInputStream());
+            int config=in.read();
+            if(config<0)return;
+            int controlId=in.readUnsignedByte(),streamId=in.readUnsignedByte(),alt=in.readUnsignedByte();
+            socket.setSoTimeout(0);
+            for(int i=0;i<d.getConfigurationCount();i++){
+                UsbConfiguration c=d.getConfiguration(i);
+                if(c.getId()!=config)continue;
+                boolean output=false;
+                for(int j=0;j<c.getInterfaceCount();j++){
+                    UsbInterface f=c.getInterface(j);
+                    if(f.getInterfaceClass()!=UsbConstants.USB_CLASS_AUDIO)continue;
+                    if(f.getId()==streamId && f.getAlternateSetting()==alt && audioOutput(f))output=true;
+                    if(f.getAlternateSetting()!=0)continue;
+                    if(f.getId()==controlId && f.getInterfaceSubclass()==1)ac=f;
+                    if(f.getId()==streamId && f.getInterfaceSubclass()==2)as=f;
+                }
+                if(!output){out.write(7);return;}
+                break;
+            }
+            if(ac==null || as==null || controlId==streamId || alt==0 || device!=d || !manager.hasPermission(d)){
+                out.write(2);return;
+            }
+            control=link.claimInterface(ac,true);
+            if(!control){out.write(5);return;}
+            stream=link.claimInterface(as,true);
+            if(!stream){out.write(6);return;}
+            event("CLAIM audio="+controlId+","+streamId+" descriptorBytes="+raw.length);
+            out.write(1);out.flush();
             // Worker holds the other end until it drains/cancels the URBs.
             socket.getInputStream().read();
         }finally{
@@ -180,7 +217,7 @@ final class UsbRoute implements Closeable {
                 if(control)link.releaseInterface(ac);
             }finally{
                 link.close();
-                event("RELEASE audio=0,1");
+                if(stream)event("RELEASE audio="+ac.getId()+","+as.getId());
             }
         }
     }

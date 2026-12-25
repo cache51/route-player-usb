@@ -8,8 +8,7 @@ class UsbDriver(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             binary = str(pathlib.Path(tmp) / "usb_pcm")
             subprocess.run(["c++", "-Wall", "-Werror", "-std=c++17", "tests/usb_pcm.cpp", "-o", binary], check=True)
-            profile = pathlib.Path("tests/fixtures/dac-20b1-307c.hex").read_bytes()
-            subprocess.run([binary], input=profile, check=True)
+            subprocess.run([binary], check=True)
 
     def test_network_conversion_and_packet_boundaries(self):
         import hashlib
@@ -21,8 +20,10 @@ class UsbDriver(unittest.TestCase):
                 frames = 131119
                 words = [(i * 7919 + 0x8001) % (1 << (8*width)) for i in range(2*frames)]
                 big = b"".join(n.to_bytes(width,"big") for n in words)
-                wide = b"".join((n << (32-width*8)).to_bytes(4,"little") for n in words)
-                result = subprocess.check_output([binary, "be", str(rate), str(8*width)], input=big, timeout=8)
-                expected = hashlib.sha256(wide).hexdigest()
-                self.assertIn(f"PAYLOAD {frames} {expected}".encode(), result)
-                self.assertIn(f"DONE {frames} ".encode(), result)
+                for slot in range(width,5):
+                    usb = b"".join((n << (8*(slot-width))).to_bytes(slot,"little") for n in words)
+                    result = subprocess.check_output([binary, "be", str(rate), str(8*width), str(slot)],
+                                                     input=big, timeout=8)
+                    expected = hashlib.sha256(usb).hexdigest()
+                    self.assertIn(f"PAYLOAD {frames} {expected}".encode(), result)
+                    self.assertIn(f"DONE {frames} ".encode(), result)

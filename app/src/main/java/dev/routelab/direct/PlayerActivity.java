@@ -203,7 +203,7 @@ public final class PlayerActivity extends Activity {
         box.setPadding(dp(22),dp(8),dp(22),0);
         box.addView(address);
         new AlertDialog.Builder(this).setTitle("USB Direct")
-            .setMessage("Disconnect headphones, speakers and amplifiers first. Audio can play at full level. Use the DAC’s hardware volume.\n\nAttach the 20b1:307c DAC and allow access. Route Player checks 44.1 kHz with four seconds of silence.\n\nEnter your Roon Server on trusted Wi-Fi to list the zone before plugging in. Playback stays blocked until the check passes. Leave blank for local files.")
+            .setMessage("Disconnect headphones, speakers and amplifiers first. Audio can play at full level. Use the DAC’s hardware volume.\n\nConnect one USB audio DAC and allow access. The app checks four seconds of silence at 44.1 kHz, or 48 kHz if required.\n\nEnter your Roon Server on trusted Wi-Fi to list the zone before plugging in. Playback stays blocked until the check passes. Leave blank for local files.")
             .setView(box).setPositiveButton("Arm USB",(d,w)->{if(player!=null)player.enableUsb(address.getText().toString().trim());})
             .setNegativeButton("Cancel",null).show();
     }
@@ -246,12 +246,12 @@ public final class PlayerActivity extends Activity {
         boolean wired=p.wired()>0;
         device.setText(Build.MODEL+"     /     "+p.routeLabel().toUpperCase(Locale.ROOT));
         title.setText(setup?(p.usb.checking?"Silent USB check":network?p.zoneName():"USB Direct"):p.loading?"Reading file…":p.testing?"Silent test  "+(p.step+1)+" / 8":i.name);
-        source.setText(setup?"20b1:307c    ·    44.1 kHz    ·    Stereo":idle?"Wi-Fi    ·    Squeezebox    ·    Fixed gain":i.codec+"    ·    "+i.bits+"-bit    ·    "+Playback.khz(i.rate)+" kHz    ·    Stereo");
+        source.setText(setup?p.usb.label()+(p.usb.checking?"    ·    "+Playback.khz(i.rate)+" kHz":""):idle?"Wi-Fi    ·    Squeezebox    ·    Fixed gain":i.codec+"    ·    "+i.bits+"-bit    ·    "+Playback.khz(i.rate)+" kHz    ·    Stereo");
         String caption=p.message;
         if(setup && p.usb.checking)caption="Testing USB with silence…";
         else if(setup && network)caption="Zone setup only · Connect your USB DAC";
         else if(setup)caption=p.message.isEmpty()?"Cancel setup and try again":p.message;
-        else if(p.usbLive() && !p.networkPaused)caption="USB Direct   ·   "+Playback.khz(p.outputRate)+" kHz   ·   PCM32";
+        else if(p.usbLive() && !p.networkPaused)caption="USB Direct   ·   "+Playback.khz(p.outputRate)+" kHz   ·   "+p.sampleFormat;
         else if(p.networkPaused)caption="Paused in Roon";
         else if(p.direct)caption="Direct   ·   "+Playback.khz(p.outputRate)+" kHz   ·   PCM"+p.containerBits;
         else if(p.shared)caption="Shared input   ·   "+Playback.khz(p.outputRate)+" kHz   ·   "+p.sampleFormat;
@@ -288,10 +288,10 @@ public final class PlayerActivity extends Activity {
         String last=p.lastTest.isEmpty()?"Test 8 rates plays four seconds of silence at each input rate.":p.lastTest;
         String route=p.direct?"Direct output #"+p.output+"   ·   "+p.sampleFormat+"   ·   "+Playback.khz(p.outputRate)+" kHz":
                 p.shared?"Android shared input   ·   "+p.sampleFormat+"   ·   "+Playback.khz(p.outputRate)+" kHz":"No active output";
-        String detail=p.usb.armed?"Direct USB audio · PCM32 · fixed gain. The payload checksum covers source frames from completed USB transfers. It cannot measure internal DAC processing.":Playback.SONY?"Direct output requires wired headphones and the source rate. 24-bit audio uses a 32-bit container. Android routing cannot verify Sony’s DSP.":
+        String detail=p.usb.armed?"Direct USB audio · stereo PCM · fixed gain. The payload checksum covers source frames from completed USB transfers. It cannot measure internal DAC processing.":Playback.SONY?"Direct output requires wired headphones and the source rate. 24-bit audio uses a 32-bit container. Android routing cannot verify Sony’s DSP.":
                 "AAudio follows your Android media output. The rate shown is the app’s input to Android. The system, Bluetooth codec or device may resample or process audio. Wide PCM can use float32, which may round 32-bit samples. No bit-perfect claim.";
         notice("Signal path",p.item.name+"\n"+route+"\n\n"+(p.receiver==null?"":"Roon Server · "+p.server()+"\nSqueezebox · unencrypted LAN\n\n")+p.proof+detail+"\n\nLast complete silent test\n"+last
-                +"\n\nRoute Player 0.4.1   ·   "+Build.MODEL+"   ·   Android "+Build.VERSION.RELEASE);
+                +"\n\nRoute Player 0.5.0   ·   "+Build.MODEL+"   ·   Android "+Build.VERSION.RELEASE);
     }
     private void notice(String heading,String text){
         new AlertDialog.Builder(this).setTitle(heading).setMessage(text).setPositiveButton("Close",null).show();

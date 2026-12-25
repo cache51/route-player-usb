@@ -97,7 +97,7 @@ final class SlimClient implements Runnable, Closeable {
             control.setSoTimeout(120000);
             writer=new DataOutputStream(new BufferedOutputStream(control.getOutputStream()));
             DataInputStream reader=new DataInputStream(new BufferedInputStream(control.getInputStream()));
-            String cap="Model=squeezelite,ModelName="+(zoneName.equals("Route Player USB")?zoneName:"Route Player")+",MaxSampleRate=192000,HasDigitalOut=1,Firmware=0.4,pcm,flc";
+            String cap="Model=squeezelite,ModelName="+(zoneName.equals("Route Player USB")?zoneName:"Route Player")+",MaxSampleRate=192000,HasDigitalOut=1,Firmware=0.5,pcm,flc";
             send("HELO",ByteBuffer.allocate(36+cap.length()).put((byte)12).put((byte)0).put(id)
                     .put(new byte[28]).put(cap.getBytes(US_ASCII)).array());
             name();

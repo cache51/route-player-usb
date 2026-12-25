@@ -60,7 +60,7 @@ public final class Playback extends Service {
     String sampleFormat="";
     UsbRoute usb;
     String usbRecord="";
-    private boolean usbBoot;
+    private boolean usbBoot,nominalClock,fixedUsbRate;
     private Item beforeCheck;
     private long checkFrame;
     boolean shared;
@@ -99,18 +99,22 @@ public final class Playback extends Service {
     }
     private void recordUsb(String line) {
         if(line.startsWith("USBPROOF "))usbRecord=line;
+        if(line.startsWith("UACTRACE ")){
+            nominalClock=line.contains(" sync=2 ") || line.contains(" sync=3 ");
+            fixedUsbRate=line.contains(" rateMode=fixed");
+        }
         if(!line.startsWith("TIME "))usb.event(line);
     }
     private boolean usbProof(String[] done){
         if(wiredId!=UsbRoute.ID)return true;
         String[] stats=usbRecord.split(" ");
         return stats.length==7 && stats[1].equals(Integer.toString(item.rate)) &&
-            stats[2].equals(done[1]) && !stats[4].equals("0") && stats[6].matches("[a-f0-9]{64}");
+            stats[2].equals(done[1]) && (nominalClock==stats[4].equals("0")) && stats[6].matches("[a-f0-9]{64}");
     }
     private String usbInfo(){
         if(wiredId!=UsbRoute.ID || usbRecord.isEmpty())return "";
         String[] a=usbRecord.split(" ");
-        return a.length!=7?"":"USB clock "+a[1]+" Hz · "+a[3]+" packets\nPCM32 payload SHA-256\n"+a[6]+"\n\n";
+        return a.length!=7?"":(fixedUsbRate?"Fixed USB rate ":"USB clock ")+a[1]+" Hz · "+a[3]+" packets\n"+sampleFormat+" payload SHA-256\n"+a[6]+"\n\n";
     }
     boolean opened() { return direct || shared; }
     String routeLabel() {
@@ -132,9 +136,10 @@ public final class Playback extends Service {
     }
     private boolean acceptRoute(String[] parts) {
         if(parts[0].equals("USB")){
+            int width=Integer.parseInt(parts[3]);
             if(wiredId!=UsbRoute.ID || usb.route()!=wiredId || Integer.parseInt(parts[4])!=wiredId ||
-               Integer.parseInt(parts[2])!=item.rate || !"32".equals(parts[3]))return false;
-            direct=true; shared=false;output=1;outputRate=item.rate;containerBits=32;sampleFormat="PCM32";
+               Integer.parseInt(parts[2])!=item.rate || width<item.bits || (width!=16 && width!=24 && width!=32))return false;
+            direct=true; shared=false;output=1;outputRate=item.rate;containerBits=width;sampleFormat="PCM"+width;
             return true;
         }
         if(usb.armed || wiredId==UsbRoute.ID)return false;
@@ -478,6 +483,10 @@ public final class Playback extends Service {
 
     private void fail(String reason) {
         if(usb.armed)usb.event("FAIL "+reason);
+        if(usbBoot && item.rate==44100 && reason.startsWith("DAC did not advertise") && usb.route()==UsbRoute.ID){
+            // Only retry the silent preflight. A real track never changes rate.
+            cancel();item=fixture(1);frame=0;play();return;
+        }
         if(usbBoot && receiver!=null){disconnect(reason);return;}
         if(usbBoot){usbBoot=false;usb.checking=false;item=beforeCheck;frame=checkFrame;}
         testing=false;
@@ -595,6 +604,17 @@ public final class Playback extends Service {
         }
     }
 
+    private static String silentHash(long bytes){
+        try{
+            java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
+            byte[] zero=new byte[8192];
+            for(;bytes>0;bytes-=zero.length)digest.update(zero,0,(int)Math.min(bytes,zero.length));
+            StringBuilder hex=new StringBuilder();
+            for(byte b:digest.digest())hex.append(String.format(Locale.US,"%02x",b&255));
+            return hex.toString();
+        }catch(java.security.NoSuchAlgorithmException e){throw new AssertionError(e);}
+    }
+
     private void finishTrack(String[] completion,String hash) {
         if (!opened()) {fail("No active route confirmed.");return;}
         if(!usbProof(completion)){fail("USB completion unverified.");return;}
@@ -602,14 +622,14 @@ public final class Playback extends Service {
         direct=shared=false;
         int count=Integer.parseInt(completion[4]);
         if(usbBoot){
-            if(count!=0 || !completion[1].equals("176400") ||
-                    !usbRecord.endsWith(" 7a9c38df5318a026bd6fe76ebcb52bc8b125a56579b4b6dd913818b19f920957") ||
-                    !hash.equals("bbbf3baab8a5dc22f0ccabe9c9e753a0ec5a58713d6eab66ea37813498a1625a")){
+            if(count!=0 || !completion[1].equals(Long.toString(item.length)) ||
+                    !usbRecord.endsWith(" "+silentHash(item.length*containerBits/4)) ||
+                    !hash.equals(silentHash(item.length*4))){
                 fail("USB silence verification failed.");return;
             }
             usbBoot=usb.checking=false;usb.validated=true;
             usb.event("SILENCE_OK "+usbRecord);
-            item=beforeCheck;frame=checkFrame;proof=usbInfo();message="USB Direct ready · 44.1 kHz checked";
+            item=beforeCheck;frame=checkFrame;proof=usbInfo();message="USB Direct ready · "+khz(outputRate)+" kHz checked";
             if(receiver!=null){
                 if(focused)audio.abandonAudioFocusRequest(focus);
                 focused=false;

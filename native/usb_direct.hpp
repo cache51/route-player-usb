@@ -14,38 +14,40 @@ constexpr int route=INT32_MAX-1;
 constexpr unsigned packets=32,depth=10,fbDepth=4;
 struct Request {
     alignas(usbdevfs_urb) uint8_t storage[sizeof(usbdevfs_urb)+packets*sizeof(usbdevfs_iso_packet_desc)]{};
-    alignas(8) uint8_t bytes[packets*776]{};
+    alignas(8) uint8_t bytes[packets*1024]{};
     bool pending=false;
     size_t samples=0;
     uint64_t sequence=0;
     usbdevfs_urb* urb(){return reinterpret_cast<usbdevfs_urb*>(storage);}
-    void prepare(bool feedback) {
+    void prepare(const Profile &p,bool feedback) {
         memset(storage,0,sizeof(storage));
         samples=0;
         auto *u=urb();
         u->type=USBDEVFS_URB_TYPE_ISO;
-        u->endpoint=feedback?0x81:1;
+        u->endpoint=feedback?p.feedback:p.out;
         u->flags=USBDEVFS_URB_ISO_ASAP;
         u->buffer=bytes;
-        u->number_of_packets=feedback?4:packets;
+        u->number_of_packets=feedback?4:p.ticks/250;
         u->usercontext=this;
         if(feedback){
-            for(int i=0;i<4;i++)u->iso_frame_desc[i].length=4;
-            u->buffer_length=16;
+            for(int i=0;i<4;i++)u->iso_frame_desc[i].length=p.fbBytes;
+            u->buffer_length=4*p.fbBytes;
         }
     }
 };
 struct Device {
     int bus=-1,peer=-1;
     bool streaming=false;
-    unsigned oldRate=0;
+    Profile p;
+    unsigned oldRate=0,fixedRate=0,selected=0;
+    bool changed=false;
     std::unique_ptr<Request[]> requests{new Request[depth+fbDepth]};
     bool receive(void *p,size_t n){
         return recv(peer,p,n,MSG_WAITALL)==ssize_t(n);
     }
     // Android opens the DAC after the user's USB permission dialog. A local
     // socket hands the authorized FD to this app's own renderer only.
-    int connectApp(){
+    int connectApp(unsigned hz,unsigned bits){
         const char* token=getenv("ROUTE_PLAYER_PORT");
         if(!token || strlen(token)>90)return error("USB session unavailable.");
         sockaddr_un a{};
@@ -70,60 +72,118 @@ struct Device {
         if(!c || c->cmsg_level!=SOL_SOCKET || c->cmsg_type!=SCM_RIGHTS || c->cmsg_len!=CMSG_LEN(sizeof(int)))
             return error("Missing USB handle.");
         memcpy(&bus,CMSG_DATA(c),sizeof(bus));
-        uint8_t size[2];uint8_t desc[4096];
-        if(!receive(size,2) || u16(size)>sizeof(desc) || !receive(desc,u16(size)) || !supported(desc,u16(size)))
-            return error("USB descriptor mismatch. No audio sent.");
+        uint8_t size[2];
+        if(!receive(size,2) || u16(size)<27)return error("Missing USB descriptors.");
+        std::unique_ptr<uint8_t[]> desc(new uint8_t[u16(size)]);
+        if(!receive(desc.get(),u16(size)))return error("Incomplete USB descriptors.");
         int speed=ioctl(bus,USBDEVFS_GET_SPEED,0);
-        if(speed>0 && speed<3)return error("USB high speed required.",speed);
-        printf("UACTRACE profile=20b1:307c clock=41 selector=40 interface=1 alt=2 out=01 feedback=81 speed=%d\n",speed);
+        if(speed!=2 && speed!=3)return error("Cannot use this USB bus speed.",speed);
+        uint8_t config=0;
+        if(transfer(0x80,8,0,0,&config,1)!=1 || !config)
+            return error("Cannot determine active USB configuration.");
+        switch(choose(p,desc.get(),u16(size),config,speed,hz,bits)){
+            case Match::invalid:return error("Invalid or incomplete USB audio descriptors.");
+            case Match::unsupported:return error("No compatible stereo PCM output. Check USB audio mode and feedback support.");
+            case Match::precision:return error("DAC cannot preserve the source bit depth.",bits);
+            case Match::rate:return error("DAC did not advertise capacity for this rate.",hz);
+            case Match::ok:break;
+        }
+        // Android claims exactly the selected pair, after parsing the active configuration.
+        uint8_t claim[]={config,uint8_t(p.control),uint8_t(p.stream),uint8_t(p.alt)},result=0;
+        if(send(peer,claim,sizeof(claim),MSG_NOSIGNAL)!=sizeof(claim) || !receive(&result,1) || result!=1)
+            return error("Cannot claim DAC audio interfaces. Close other USB apps.",result);
         return 0;
     }
-    int ctrl(bool read,uint8_t req,uint8_t entity,uint8_t selector,void* buf,uint16_t length){
+    int transfer(uint8_t type,uint8_t req,uint16_t value,uint16_t index,void* buf,uint16_t length){
         usbdevfs_ctrltransfer ctl{};
-        ctl.bRequestType=read?0xa1:0x21;
-        ctl.bRequest=req;ctl.wValue=uint16_t(selector)<<8;
-        ctl.wIndex=uint16_t(entity)<<8;
+        ctl.bRequestType=type;ctl.bRequest=req;ctl.wValue=value;ctl.wIndex=index;
         ctl.wLength=length;ctl.data=buf;ctl.timeout=750;
         int n=ioctl(bus,USBDEVFS_CONTROL,&ctl);
         return n<0?-errno:n;
     }
+    int ctrl(bool read,uint8_t req,unsigned entity,unsigned selector,void* buf,uint16_t length){
+        return transfer(read?0xa1:0x21,req,selector<<8,(entity<<8)|p.control,buf,length);
+    }
     bool setAlternate(unsigned number){
-        usbdevfs_setinterface alt{1,number};
+        usbdevfs_setinterface alt{p.stream,number};
         return ioctl(bus,USBDEVFS_SETINTERFACE,&alt)==0;
     }
     unsigned getClock(){
         uint32_t hz=0;
-        return ctrl(true,1,41,1,&hz,4)==4?hz:0;
-    }
-    int configure(unsigned hz){
-        if(connectApp())return 1;
-        if(!setAlternate(0))return error("USB interface reset failed.",errno);
-        uint8_t pin=0;
-        int n=ctrl(true,1,40,1,&pin,1);
-        if(n!=1 || pin!=1)return error("Cannot verify USB clock selector.",n);
-        uint8_t ranges[2+12*64]{};
-        n=ctrl(true,2,41,1,ranges,sizeof(ranges));
-        if(n<2)return error("USB clock range unavailable.",n);
-        if(u16(ranges)>64 || !u16(ranges) || size_t(n)<2+u16(ranges)*12)return error("Invalid clock range response.");
-        for(unsigned i=0;i<u16(ranges);i++){
-            auto *row=ranges+2+12*i;
-            printf("UACRATE %u %u %u\n",u32(row),u32(row+4),u32(row+8));
+        if(p.version==1){
+            if(!p.rateControl)return fixedRate;
+            return transfer(0xa2,0x81,0x100,p.out,&hz,3)==3?hz:0;
         }
-        if(!permits(ranges,n,hz))return error("DAC did not advertise this rate.",hz);
-        oldRate=getClock();
-        if(!oldRate)return error("USB clock read failed.");
-        if(oldRate!=hz && (n=ctrl(false,1,41,1,&hz,4))!=4)return error("USB clock set failed.",n);
+        return ctrl(true,1,p.clock,1,&hz,4)==4?hz:0;
+    }
+    bool setClock(uint32_t hz){
+        if(p.version==1)return p.rateControl && transfer(0x22,1,0x100,p.out,&hz,3)==3;
+        return (p.controls&3)==3 && ctrl(false,1,p.clock,1,&hz,4)==4;
+    }
+    bool validClock(){
+        if(p.version==1 || !(p.controls&4))return true;
         uint8_t valid=0;
+        return ctrl(true,1,p.clock,2,&valid,1)==1 && valid==1;
+    }
+    bool selectorOK(bool initial){
+        if(!p.selector)return true;
+        uint8_t pin=0;
+        if(ctrl(true,1,p.selector,1,&pin,1)!=1){
+            // A single physical input has no alternative routing.
+            if(p.pins!=1)return false;
+            pin=1;
+        }
+        if(initial)selected=pin;
+        return pin==selected && p.selectPin(pin);
+    }
+    int configure(unsigned hz,unsigned bits){
+        if(connectApp(hz,bits))return 1;
+        if(!setAlternate(0))return error("USB interface reset failed.",errno);
+        if(!selectorOK(true))return error("Unsupported or unreadable USB clock selection.");
+        printf("UACTRACE profile=%04x:%04x clock=%u selector=%u interface=%u alt=%u out=%02x feedback=%02x speed=%u "
+               "uac=%u config=%u control=%u bits=%u slot=%u maxPacket=%u ticks=%u sync=%u rateMode=%s\n",
+               p.vendor,p.product,p.clock,p.selector,p.stream,p.alt,p.out,p.feedback,p.base==1000?2u:3u,
+               p.version,p.config,p.control,p.bits,p.slot,p.maxPacket,p.ticks,p.sync,
+               p.version==2?"clock":p.rateControl?"endpoint":"fixed");
+        if(p.version==2){
+            uint8_t ranges[2+12*128]{};
+            // Some DACs require exactly the size reported by a two-byte RANGE probe.
+            // Others only implement the full request. Keep both paths bounded.
+            int n=ctrl(true,2,p.clock,1,ranges,2);
+            unsigned count=n==2?u16(ranges):0;
+            if(count>128)return error("Too many USB clock ranges.");
+            n=ctrl(true,2,p.clock,1,ranges,count?2+12*count:2+12*64);
+            if(n<2 && (p.controls&3)==3)return error("USB clock range unavailable.",n);
+            if(n>=2){
+                if(!u16(ranges) || size_t(n)<2+u16(ranges)*12)return error("Invalid clock range response.");
+                for(unsigned i=0;i<u16(ranges);i++){
+                    auto *row=ranges+2+12*i;
+                    printf("UACRATE %u %u %u\n",u32(row),u32(row+4),u32(row+8));
+                }
+                if(!permits(ranges,n,hz))return error("DAC did not advertise this rate.",hz);
+            }
+        }else{
+            // UAC1 sampling frequency is addressed to the active data endpoint.
+            if(!setAlternate(p.alt))return error("Cannot select USB Audio 1 PCM alternate.",errno);
+            streaming=true;
+            if(!p.rateControl)fixedRate=hz;
+        }
+        oldRate=getClock();
+        if(oldRate!=hz){
+            if(p.version==2 && !oldRate)return error("USB clock read failed.");
+            if(p.version==2 && (p.controls&3)!=3)return error("DAC did not advertise a writable clock at this rate.",hz);
+            if(!setClock(hz))return error("USB sample rate set failed.",hz);
+            changed=true;
+        }
         for(int i=0;i<40 && !stopping;i++){
-            if(getClock()==hz && ctrl(true,1,41,2,&valid,1)==1 && valid==1)break;
+            if(getClock()==hz && validClock())break;
             usleep(10000);
         }
-        if(!valid || getClock()!=hz)return error("DAC clock did not lock.",hz);
-        if(!setAlternate(2))return error("Cannot select the PCM32 alternate.",errno);
+        if(!streaming && !setAlternate(p.alt))return error("Cannot select USB PCM alternate.",errno);
         streaming=true;
         unsigned current=getClock();
         printf("UACCLOCK %u %u %u\n",oldRate,hz,current);
-        if(current!=hz)return error("USB clock changed during setup.",current);
+        if(current!=hz || !validClock() || !selectorOK(false))return error("DAC clock did not lock.",hz);
         return 0;
     }
     int submit(Request& r){
@@ -145,10 +205,11 @@ struct Device {
         if(bus>=0){
             for(unsigned i=0;i<depth+fbDepth;i++)if(requests[i].pending)
                 ioctl(bus,USBDEVFS_DISCARDURB,requests[i].urb());
+            if(changed && oldRate && p.version==1)setClock(oldRate);
             if(streaming)setAlternate(0);
             Request *r=nullptr;
             while(reap(r)==0){}
-            if(oldRate && getClock()!=oldRate)ctrl(false,1,41,1,&oldRate,4);
+            if(changed && oldRate && p.version==2)setClock(oldRate);
             close(bus);
         }
         if(peer>=0)close(peer);
@@ -164,8 +225,11 @@ static int playUsb(Input &s,uint64_t offset,int route){
     auto *slot=pipeline.next();
     if(!slot || stopping)return error("No audio received.");
     Device usb;
-    if(usb.configure(s.rate))return 1;
-    PacketClock clock(s.rate);
+    if(usb.configure(s.rate,s.bits))return 1;
+    const auto &profile=usb.p;
+    const unsigned bytes=2*profile.slot,perRequest=profile.ticks/250;
+    const unsigned depthMs=1000*depth*perRequest/profile.ticks;
+    PacketClock clock(s.rate,profile.ticks,profile.base);
     picosha2::hash256_one_by_one payload;
     size_t cursor=0;
     uint64_t queued=0,completed=0,sent=0,retired=0;
@@ -174,18 +238,18 @@ static int playUsb(Input &s,uint64_t offset,int route){
     unsigned warmupRejected=0,stable=0;
     int64_t peakGap=0,nextProgress=last+30000;
     auto queue=[&](Request &r,bool prime){
-        r.prepare(false);
+        r.prepare(profile,false);
         auto *urb=r.urb();
         r.sequence=queued++;
-        for(unsigned i=0;i<packets;i++){
+        for(unsigned i=0;i<perRequest;i++){
             unsigned frames=clock.next();
-            if(!frames || frames*8>776)return error("Invalid USB packet length.");
+            if(!frames || frames*bytes>profile.maxPacket)return error("Invalid USB packet length.");
             auto *dst=r.bytes+urb->buffer_length;
             unsigned used=0;
             if(!prime && !held){
                 while(slot && used<frames){
                     size_t n=std::min<size_t>(frames-used,slot->frames-cursor);
-                    pack(dst+used*8,slot->data+cursor*s.frameBytes(),n,s.bits);
+                    pack(dst+used*bytes,slot->data+cursor*s.frameBytes(),n,s.bits,profile.slot);
                     used+=n;cursor+=n;r.samples+=n;sent+=n;
                     if(cursor==slot->frames){
                         pipeline.confirm();
@@ -195,15 +259,15 @@ static int playUsb(Input &s,uint64_t offset,int route){
                     }
                 }
             }
-            if(used<frames)memset(dst+used*8,0,(frames-used)*8);
-            urb->iso_frame_desc[i].length=frames*8;
-            urb->buffer_length+=frames*8;
+            if(used<frames)memset(dst+used*bytes,0,(frames-used)*bytes);
+            urb->iso_frame_desc[i].length=frames*bytes;
+            urb->buffer_length+=frames*bytes;
         }
         int status=usb.submit(r);
         return status?error("USB audio submission failed.",status):0;
     };
-    for(unsigned i=depth;i<depth+fbDepth;i++){
-        auto &r=usb.requests[i]; r.prepare(true);
+    for(unsigned i=depth;profile.feedback && i<depth+fbDepth;i++){
+        auto &r=usb.requests[i]; r.prepare(profile,true);
         int rc=usb.submit(r);
         if(rc)return error("USB feedback endpoint unavailable.",rc);
     }
@@ -219,7 +283,7 @@ static int playUsb(Input &s,uint64_t offset,int route){
         }
         if(rc || !r)return error("USB device lost.",rc);
         auto *urb=r->urb();
-        bool fb=urb->endpoint==0x81;
+        bool fb=urb->endpoint==profile.feedback;
         if(urb->status || urb->error_count){
             printf("UACFAULT endpoint=%u status=%d errors=%d\n",urb->endpoint,urb->status,urb->error_count);
             return error("USB isochronous transfer failed.",urb->status);
@@ -231,9 +295,11 @@ static int playUsb(Input &s,uint64_t offset,int route){
                        urb->endpoint,i,d.length,d.actual_length,int(d.status));
                 return error("Short or failed USB packet.",int(d.status));
             }
-            if(fb && d.actual_length==4){
-                uint32_t word=u32(r->bytes+i*4);
-                if(clock.accept(word)){lastFeedback=millis();++stable;}
+            if(fb && d.actual_length>d.length)return error("Invalid feedback packet length.");
+            if(fb && (d.actual_length==3 || d.actual_length==4)){
+                auto *report=r->bytes+i*profile.fbBytes;
+                uint32_t word=d.actual_length==3?u24(report):u32(report);
+                if(clock.accept(word,d.actual_length)){lastFeedback=millis();++stable;}
                 else {
                     stable=0;
                     if(!opened)++warmupRejected;
@@ -242,24 +308,24 @@ static int playUsb(Input &s,uint64_t offset,int route){
             }
         }
         if(fb){
-            r->prepare(true);
+            r->prepare(profile,true);
             if((rc=usb.submit(*r)))return error("USB feedback resubmit failed.",rc);
             continue;
         }
         int64_t now=millis();
         peakGap=std::max(peakGap,now-last);
-        if(now-last>int64_t(depth*packets/8))return error("USB scheduling gap exceeded queue depth.",int(now-last));
+        if(now-last>int64_t(depthMs))return error("USB scheduling gap exceeded queue depth.",int(now-last));
         last=now;
         if(!opened && now-lastEvent>1000)return error("USB clock not stable.");
-        if(now-lastFeedback>350)return error("No valid asynchronous USB feedback.");
+        if(profile.feedback && now-lastFeedback>350)return error("No valid asynchronous USB feedback.");
         if(r->sequence!=completed++)return error("Out-of-order USB completion.");
         if(r->samples){
-            payload.process(r->bytes,r->bytes+r->samples*8);
+            payload.process(r->bytes,r->bytes+r->samples*bytes);
             retired+=r->samples;
         }
-        if(!opened && stable>=4){
+        if(!opened && (!profile.feedback || stable>=4)){
             opened=true;
-            printf("USB 1 %u 32 %d %d %d\n",s.rate,route,getpid(),getuid());
+            printf("USB 1 %u %u %d %d %d\n",s.rate,profile.slot*8,route,getpid(),getuid());
         }
         if(network && opened && held!=bool(paused)){
             held=paused;
@@ -279,12 +345,12 @@ static int playUsb(Input &s,uint64_t offset,int route){
     if(!opened || !finished || !retired || retired!=sent || !pipeline.complete())
         return error("Incomplete USB delivery.");
     unsigned actual=usb.getClock();
-    if(actual!=s.rate)return error("DAC rate changed.",actual);
+    if(actual!=s.rate || !usb.validClock() || !usb.selectorOK(false))return error("DAC rate changed.",actual);
     printf("UACTIMING maxGapMs=%lld depthMs=%u ignoredBeforeAudio=%u rejectedDuringAudio=%u\n",
-        (long long)peakGap,depth*packets/8,warmupRejected,clock.rejected-warmupRejected);
+        (long long)peakGap,depthMs,warmupRejected,clock.rejected-warmupRejected);
     payload.finish();
     printf("USBPROOF %u %llu %llu %u %u %s\n",actual,(unsigned long long)retired,
-        (unsigned long long)completed*packets,clock.reports,clock.rejected,
+        (unsigned long long)completed*perRequest,clock.reports,clock.rejected,
         picosha2::get_hash_hex_string(payload).c_str());
     pipeline.report(sent,uint32_t(retired),0);
     return 0;

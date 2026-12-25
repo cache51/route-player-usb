@@ -80,9 +80,12 @@ def describe(report):
         return
     run = report["measured"]
     ref = report["reference"]
-    print(f"USB clock at start and finish   {run['startHz']:,} Hz / {run['endHz']:,} Hz")
+    if run["profile"].get("rateMode") == "fixed":
+        print(f"Fixed USB descriptor rate      {run['startHz']:,} Hz")
+    else:
+        print(f"USB clock at start and finish   {run['startHz']:,} Hz / {run['endHz']:,} Hz")
     print(f"Music frames completed         {run['usbFrames']:,} of {ref['frames']:,}")
-    print("USB PCM32 SHA-256              " + run["usbSha256"])
+    print(f"USB PCM{run['containerBits']} SHA-256              " + run["usbSha256"])
     failed = [k for k, ok in report["checks"].items() if not ok]
     if failed:
         print("Checks to review — " + ", ".join(failed))

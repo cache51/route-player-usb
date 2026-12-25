@@ -2,25 +2,25 @@
 
 **Use an Android phone or a Sony Walkman as a Roon zone for an external USB DAC.** Route Player receives audio from Roon Server over your local network. Its built-in USB audio driver sends integer PCM directly to a supported DAC, bypassing the Android mixer without root.
 
-[Download the Android APK](https://github.com/cache51/route-player-usb/releases/download/v0.4.1/Route-Player-0.4.1.apk) · [Release notes](https://github.com/cache51/route-player-usb/releases/tag/v0.4.1) · [Verify bit-perfect playback](#verify-bit-perfect-playback) · [Build from source](#build-from-source) · [MIT license](LICENSE)
+[Download Route Player 0.5.0 for Android](https://github.com/cache51/route-player-usb/releases/download/v0.5.0/Route-Player-0.5.0.apk) · [Release notes](https://github.com/cache51/route-player-usb/releases/tag/v0.5.0) · [Verify bit-perfect playback](#verify-bit-perfect-playback) · [Build from source](#build-from-source) · [MIT license](LICENSE)
 
 > [!WARNING]
 > **USB Direct can send full-level audio.** Disconnect headphones, speakers and downstream amplifiers during setup and verification. Before listening, stop playback and turn down your DAC or amplifier using its physical volume control. Android volume keys and Roon's slider cannot be relied on to reduce the level.
 
 > [!IMPORTANT]
-> Version 0.4.1 implements **one USB Audio Class 2 profile** with USB ID `20b1:307c` and a specific stereo PCM32 interface. Check [compatibility](#compatibility) before installing. The app supplies its own Roon endpoint. Other Android apps keep their own audio routes.
+> **Version 0.5.0 automatically detects compatible USB Audio Class 1 and 2 DACs.** See [compatibility](#compatibility) for the supported formats and hardware tests. The app supplies its own Roon endpoint. Other Android apps keep their own audio routes.
 
 ## Screenshots
 
 <p align="center">
   <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="30%" alt="Route Player home screen with USB Direct below the playback controls"></a>
   <a href="docs/screenshots/arm.png"><img src="docs/screenshots/arm.png" width="30%" alt="USB Direct dialog with the Roon Server IPv4 field and Arm USB button"></a>
-  <a href="docs/screenshots/zone.png"><img src="docs/screenshots/zone.png" width="30%" alt="Route Player USB in Wi-Fi zone setup, waiting for the external DAC"></a>
+  <a href="docs/screenshots/zone.png"><img src="docs/screenshots/zone.png" width="30%" alt="Route Player USB waiting for the external DAC"></a>
 </p>
 
 **1. Tap USB Direct** · **2. Enter your Roon Server address** · **3. Connect your DAC**
 
-These screens show the 0.4.1 APK on an Android emulator. The right-hand screen shows the receiver waiting for hardware. The USB meter only turns green during playback with the DAC attached. Tap any screenshot to enlarge it.
+These screens show the 0.5.0 APK on an Android emulator. The right-hand screen shows the local USB check with the server field left blank. The USB meter only turns green during playback with the DAC attached. Tap any screenshot to enlarge it.
 
 ## How it works
 
@@ -32,7 +32,7 @@ Roon Remote ── controls ──▶ Roon Server
                     Route Player on Android
                      decode → integer PCM
                                 │
-                       USB Direct / UAC2
+                       USB Direct / UAC1 or UAC2
                                 ▼
                           External DAC
 ```
@@ -43,16 +43,32 @@ This is an independent, experimental software endpoint. Roon does not officially
 
 ## Compatibility
 
-| Component | Support in 0.4.1 |
+| Component | Support in 0.5.0 |
 | --- | --- |
 | Android host | Android 8.0 or newer, with [USB host mode](https://developer.android.com/develop/connectivity/usb/host) for USB Direct. Both the OS and hardware must allow access to the DAC. |
 | Devices used for playback | Samsung Galaxy Z Fold7 (`SM-F966U1`) and Sony Walkman `NW-WM1ZM2`. Other Android hosts are unverified. |
-| External DAC | High-speed USB, vendor ID `20b1`, product ID `307c`, matching [descriptor layout](tests/fixtures/dac-20b1-307c.hex). The product name may appear as “Portable Headphone Amplifier With DAC”. An ID match alone is insufficient. |
+| External DAC | USB Audio Class 1 or 2 stereo PCM outputs on full-speed or high-speed USB. Route Player reads the active configuration and chooses a compatible audio interface without a vendor or product allowlist. |
 | Roon stream | Stereo FLAC or integer PCM. The endpoint advertises up to 192 kHz. Roon Server may convert unsupported sources. |
-| USB format | Stereo, signed 32-bit little-endian PCM, fixed gain. Narrower samples are left-aligned with zero-filled low bits. |
+| USB format | Stereo, signed little-endian PCM in 16-, packed 24- or 32-bit containers, fixed gain. Narrower samples are left-aligned with zero-filled low bits. |
 | Local files | Stereo FLAC at 16 or 24 bits and integer PCM WAV at 16, 24 or 32 bits. |
 | PCM rates accepted by the renderer | 44.1, 48, 88.2, 96, 176.4, 192, 352.8 and 384 kHz, subject to the DAC and input path. The last two are intended for local playback. |
-| Outside the current scope | Native DSD, DoP, MQA decoding, multichannel playback and a generic driver for all USB DACs. |
+| Outside the current scope | Native DSD, DoP, MQA decoding, multichannel playback, vendor-specific streaming, implicit feedback, USB Audio 3 and high-bandwidth endpoints requiring multiple transactions per microframe. |
+
+### DAC profiles
+
+The parser tests use USB descriptors captured on Android. A matching profile shows which PCM interface the driver would select. Live playback also requires Android USB permission, working clock controls and successful data transfers.
+
+| Captured device | USB ID | Preferred PCM setting | Maximum packet size |
+| --- | --- | --- | --- |
+| [Questyle Sigma](tests/fixtures/dac-20b1-307c.hex) | `20b1:307c` | Interface 1, alternate 2, PCM32 | 776 bytes |
+| [Questyle M18i](tests/fixtures/dac-m18i.hex) | `20b1:307c` | Interface 1, alternate 1, PCM32 | 392 bytes |
+| [iFi iDSD GR 2](tests/fixtures/dac-gr2.hex) | `20b1:3008` | Interface 1, alternate 1, PCM32 | 784 bytes |
+
+**Hardware checks in 0.5.0** — On a Samsung Galaxy Z Fold7, the iFi iDSD GR 2 and Questyle M18i each completed a four-second 44.1 kHz, 16-bit silent FLAC over USB PCM32. Each delivered 176,400 stereo frames with matching source and USB silence checksums and zero underruns. Higher rates and bit-perfect Roon music playback on these two DACs remain unverified. The Sigma profile passed the descriptor tests.
+
+The two devices sharing an ID use different settings. Route Player checks the format, terminal, endpoint directions, capacity and synchronization mode for each setting. Asynchronous outputs require explicit feedback. Adaptive and synchronous outputs use the nominal sample cadence. A UAC2 clock must expose a readable source, either directly or through one selector. A fixed-rate UAC1 output without a frequency control uses its single advertised rate. In that case the log records `rateMode=fixed` and the rate is inferred from the descriptor.
+
+The driver selects the widest supported precision that fits the track. If the DAC cannot accept the rate or all source bits, playback stops. There is no automatic resampling, loss of precision or fallback to the Android mixer while USB Direct is armed.
 
 You can look up the DAC's vendor and product IDs in the USB hardware information on a computer. On Linux, use `lsusb`. On macOS, open **System Information → USB**. Product names alone can be ambiguous.
 
@@ -60,7 +76,7 @@ You can look up the DAC's vendor and product IDs in the USB hardware information
 
 ### 1. Install the app
 
-1. Download [Route-Player-0.4.1.apk](https://github.com/cache51/route-player-usb/releases/download/v0.4.1/Route-Player-0.4.1.apk) from this repository's prerelease. The application ID is `dev.routelab.direct`.
+1. Download [Route-Player-0.5.0.apk](https://github.com/cache51/route-player-usb/releases/download/v0.5.0/Route-Player-0.5.0.apk) from the GitHub prerelease or [build it from source](#build-from-source). The release includes [SHA-256 checksums](https://github.com/cache51/route-player-usb/releases/download/v0.5.0/SHA256SUMS). The application ID is `dev.routelab.direct`.
 2. Open the APK on Android and follow the installation prompt. If you enable installation from this file source, you can turn that permission off after installation.
 3. Launch **Route Player**. Seeing **Silent reference** and 44.1 kHz initially is normal. The initial selection contains four seconds of silence.
 
@@ -76,8 +92,8 @@ This prototype uses a development signing certificate. A build signed with a dif
 
 1. Pause other music apps and disconnect downstream audio equipment.
 2. In Route Player, tap **USB Direct**. Enter the server's IPv4 address and tap **Arm USB**. Leaving the address blank selects local playback.
-3. Connect the DAC to the Android device using a USB data cable. Approve USB access for **Route Player**. Only connect one matching DAC.
-4. Wait for the automatic four-second, 44.1 kHz silent check. The app validates the clock, feedback and silence checksums before allowing music. Wait for **Ready** or the connected receiver message.
+3. Connect the DAC to the Android device using a USB data cable. Approve USB access for **Route Player**. Connect one USB audio output at a time. Select USB audio mode on the DAC if it has an input selector.
+4. Wait for the four-second silence check at 44.1 kHz. If the DAC reports this rate is unavailable, the app retries the check at 48 kHz. It verifies the selected rate, feedback where required, completed transfers and silence checksums before allowing music. Wait for **Ready** or the connected receiver message.
 
 You can arm the zone before connecting the DAC. A zone that says **Zone setup only** can be configured in Roon, but music stays blocked until the DAC check passes.
 
@@ -127,7 +143,7 @@ Roon's Signal Path describes what the server sends. A DAC's display can confirm 
 
 The driver checks each USB output packet's completion status and actual byte count. It computes one SHA-256 digest for the decoded stream and a second for the music bytes in completed USB buffers. Startup silence and final packet padding are excluded. The verifier compares both representations with independent FLAC and FFmpeg decodes of your original file.
 
-**What has been measured** — USB playback was reported working on both devices. On the Samsung, a 44.1 kHz, 16-bit excerpt matched for all 519,204 stereo frames (11.773 seconds), including 4,153,632 bytes of USB PCM32. A separate 24-bit/96 kHz stream confirmed rate switching. The excerpt establishes a match only for that section. Whole-track USB checksum results for both devices remain unconfirmed.
+**Earlier playback checks** — USB playback was reported working on both the Samsung and the Walkman before 0.5.0. On the Samsung, a 44.1 kHz, 16-bit excerpt matched for all 519,204 stereo frames (11.773 seconds), including 4,153,632 bytes of USB PCM32. A separate 24-bit/96 kHz stream confirmed rate switching. The excerpt establishes a match only for that section. Whole-track USB checksum results for both devices remain unconfirmed.
 
 **Where the evidence ends** — USB completion is a host-side observation. It cannot verify the DAC's internal processing, its analog output or Sony's S-Master HX signal path. This project does not use a USB protocol analyzer or digital loopback.
 
@@ -135,7 +151,7 @@ The driver checks each USB output packet's completion status and actual byte cou
 
 Use a local, non-silent stereo FLAC with a valid STREAMINFO MD5 and a known frame count. You need the exact same file on the verification computer and in Roon. A streaming-service edition with the same title may have different samples.
 
-1. Download the [source archive](https://github.com/cache51/route-player-usb/archive/refs/tags/v0.4.1.zip) or clone this repository. Install Python 3.9+, `flac`, `metaflac`, `ffmpeg` and Android platform-tools (`adb`).
+1. Use the verifier from the same source revision as your app. Install Python 3.9+, `flac`, `metaflac`, `ffmpeg` and Android platform-tools (`adb`).
 2. Select the USB zone. Play **one track from 0:00 to the end**, without seeking, pausing, changing DSP or starting another track. Use a queue you can change. Wait for **Stream complete**.
 3. Unplug the DAC and reconnect the Android device to the computer. Unlock the device and authorize USB debugging on a trusted computer for log retrieval. Run `adb devices -l` to confirm the connection.
 4. In the repository root run the following command for the Samsung or Walkman models listed above.
@@ -165,7 +181,7 @@ Look for **PASS — full track matched** or `"wholeTrackVerified": true`. The ve
 | Roon to the Walkman's headphone jack | Leave USB Direct off, connect wired headphones and tap **Roon** | **Walkman Direct** on the NW-WM1ZM2 running Android 11, firmware 1.09.00, ARM64. Uses an experimental, firmware-specific AudioTrack interface. |
 | Roon to a regular Android media output | Leave USB Direct off and tap **Roon** on an ordinary Android phone | **Route Player** follows the Android media route. Shared AAudio can mix or resample audio. |
 | Local playback through the default route | **Open file** → **Play** | The meter shows **DIRECT** for the guarded Sony route or **SHARED** for Android media. |
-| Silent rate sweep | End any active zone, choose an output, then tap **Test 8 rates** | Replaces the local selection with silent tests. **Signal path** shows the last completed sweep. A rate sweep cannot verify music samples. |
+| Silent rate sweep | End any active zone. For USB Direct, clear the server field, arm USB, wait for **Ready** and tap **Test 8 rates** | Replaces the local selection with silent tests. **Signal path** shows the last completed sweep. A rate sweep cannot verify music samples. |
 
 ## Troubleshooting
 
@@ -173,8 +189,8 @@ Look for **PASS — full track matched** or `"wholeTrackVerified": true`. The ve
 | --- | --- |
 | USB zone missing in Roon | Enter the correct Roon Server IPv4 address in **USB Direct**. Confirm Squeezebox Support, then look under **Settings → Audio** before checking the zone picker. Enable the device once. |
 | Zone visible but playback never begins | Check the phone for the USB permission prompt or an error in the silence check. Confirm the USB zone has Fixed volume. |
-| Stuck waiting for a DAC | Confirm `20b1:307c`, USB host support, a data-capable cable and adequate DAC power. Close other apps that may hold the device. |
-| Descriptor mismatch or clock rejected | The device layout or requested rate is unsupported. Record the model and USB identifiers before filing an issue. |
+| Stuck waiting for a DAC | Check USB audio mode, USB host support, a data-capable cable and adequate DAC power. Close other apps that may hold the device. |
+| Descriptor mismatch or clock rejected | Check the version under **Signal path**. Upgrade from 0.4.1. If 0.5.0 rejects a format, try a stereo PCM file at a rate the DAC supports. Record the model and USB identifiers before filing an issue. |
 | Meter says SHARED or DIRECT | Stop the current zone and start **USB Direct**. Select the Squeezebox USB zone in Roon and look for **USB** on the meter. |
 | Playback stops on detach or audio focus loss | Pause other apps, reconnect, arm USB again and wait for the silent test to finish. |
 | Checksum fails | Check for resampling, DSP, volume leveling, a different master, a seek, a partial play or a second track in the log. A rate match by itself is insufficient. |
@@ -209,13 +225,14 @@ Use a C++17 compiler, zlib development headers, a JDK 17 toolchain, Python 3.9+,
 python3 -m unittest discover -s tests -v
 ```
 
-Tests cover decoding and seeking, HTTP framing, stream conversion, the supported descriptor profile, clock feedback, PCM packet boundaries and negative controls for the verifier. The verification tests use synthetic protocol events. They do not play audio or prove hardware compatibility.
+Tests cover decoding and seeking, HTTP framing, stream conversion, three captured DAC profiles, synthetic USB Audio 1 settings, clock feedback, PCM widths and packet boundaries and negative controls for the verifier. The verification tests use synthetic protocol events. They do not play audio or prove hardware compatibility.
 
 ## Driver implementation
 
 - [USB session and permission](app/src/main/java/dev/routelab/direct/UsbRoute.java) — Android opens the authorized USB device. The app hands the file descriptor to its own native renderer using a local socket with a peer UID check.
-- [USB transport](native/usb_direct.hpp) — the renderer queries the DAC's UAC2 clock, checks frequency ranges and selects stereo PCM32 on interface 1, alternate 2. It queues isochronous USBFS transfers on OUT `0x01` and receives clock feedback on `0x81`.
-- [PCM packing and profile checks](native/usb_pcm.hpp) — asynchronous feedback adjusts packet boundaries without interpolating sample values. The driver rejects an unsupported profile before streaming.
+- [USB transport](native/usb_direct.hpp) — the renderer configures the selected clock or UAC1 endpoint, queues isochronous USBFS transfers and checks packet completion.
+- [Descriptor selection](native/usb_profile.hpp) — matches stereo PCM settings to their audio function and clock, excludes raw DSD and selects the output and feedback endpoints.
+- [PCM packing and packet timing](native/usb_pcm.hpp) — asynchronous feedback adjusts packet boundaries without interpolating sample values. The driver rejects an unsupported profile before streaming.
 - [Roon receiver](app/src/main/java/dev/routelab/direct/SlimClient.java) — handles SlimProto control, HTTP stream framing and fixed-gain checks.
 - [Verification](tools/verify_usb.py) — compares recorded measurements with the independent reference and reports each check separately.
 
