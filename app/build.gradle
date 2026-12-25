@@ -1,0 +1,36 @@
+apply plugin: 'com.android.application'
+android {
+    namespace 'dev.routelab.direct'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'dev.routelab.direct'
+        minSdk 26
+        targetSdk 34
+        versionCode 10
+        versionName '0.4.1'
+    }
+    sourceSets {
+        main.jniLibs.srcDirs = ["$buildDir/wired"]
+    }
+    packagingOptions { jniLibs { useLegacyPackaging true } }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.debug
+            debuggable false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+tasks.register('buildWired', Exec) {
+    def target = file("$buildDir/wired")
+    inputs.files(fileTree('../native'), file('../tools/build-native.sh'))
+    outputs.dir(target)
+    doFirst { target.mkdirs() }
+    workingDir rootDir
+    commandLine 'sh','tools/build-native.sh',android.sdkDirectory,'native/renderer.cpp',target
+}
+preBuild.dependsOn(buildWired)
+dependencies { testImplementation 'junit:junit:4.13.2' }
