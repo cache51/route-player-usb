@@ -6,6 +6,8 @@
 
 [Version 0.5.1 (prerelease)](https://github.com/cache51/route-player-usb/releases/tag/v0.5.1) · Android 8.0+ · 5.9 MB
 
+**Using Lyrion Music Server?** [Download the 0.6.0-beta1 APK](https://github.com/cache51/route-player-usb/releases/download/v0.6.0-beta1/Route-Player-0.6.0-beta1.apk) · [LMS setup and test results](LMS.md) · [Beta release notes](https://github.com/cache51/route-player-usb/releases/tag/v0.6.0-beta1)
+
 **Use an Android phone or a Sony Walkman as a Roon zone for an external USB DAC.** Route Player receives audio from Roon Server over your local network. Its built-in USB audio driver sends integer PCM directly to a supported DAC, bypassing the Android mixer without root.
 
 [Website and quick start](https://cache51.github.io/route-player-usb/?from=readme) · [Verify bit-perfect playback](#verify-bit-perfect-playback) · [Build from source](#build-from-source) · [MIT license](LICENSE)
@@ -86,6 +88,10 @@ The driver selects the widest supported precision that fits the track. If the DA
 
 You can look up the DAC's vendor and product IDs in the USB hardware information on a computer. On Linux, use `lsusb`. On macOS, open **System Information → USB**. Product names alone can be ambiguous.
 
+## Use Lyrion Music Server (LMS)
+
+The **0.6.0-beta1** build adds an LMS player for Android and USB Direct. No Roon account is needed. See [LMS setup and test results](LMS.md) for the fixed-volume setting and output limits. The 0.5.1 download and screenshots above predate the server picker.
+
 ## Set up Roon playback
 
 ### 1. Install the app
@@ -165,7 +171,7 @@ The driver checks each USB output packet's completion status and actual byte cou
 
 ### Run your own full-track comparison
 
-Use a local, non-silent stereo FLAC with a valid STREAMINFO MD5 and a known frame count. You need the exact same file on the verification computer and in Roon. A streaming-service edition with the same title may have different samples.
+Use a local, non-silent stereo FLAC with a valid STREAMINFO MD5 and a known frame count. You need the exact same file on the verification computer and in Roon or LMS. A streaming-service edition with the same title may have different samples.
 
 1. Use the verifier from the same source revision as your app. Install Python 3.9+, `flac`, `metaflac`, `ffmpeg` and Android platform-tools (`adb`).
 2. Select the USB zone. Play **one track from 0:00 to the end**, without seeking, pausing, changing DSP or starting another track. Use a queue you can change. Wait for **Stream complete**.
@@ -187,7 +193,7 @@ adb exec-out cat /sdcard/Android/data/dev.routelab.direct/files/usb-events.log >
 python3 tools/verify_usb.py reports/manual/reference.json reports/manual/events.log
 ```
 
-Look for **PASS — full track matched** or `"wholeTrackVerified": true`. The verifier checks the preflight and Roon stream, gain, frame count, input and USB hashes, device profile, clock, feedback and transfer timing. A missing or interrupted stream cannot pass. Disable USB debugging afterwards if you no longer need it.
+Look for **PASS — full track matched** or `"wholeTrackVerified": true`. The verifier checks the preflight and server stream, gain, frame count, input and USB hashes, device profile, clock, feedback and transfer timing. A missing or interrupted stream cannot pass. Disable USB debugging afterwards if you no longer need it.
 
 ## Other playback modes
 

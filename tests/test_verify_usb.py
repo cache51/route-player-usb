@@ -64,6 +64,23 @@ class UsbEvidence(unittest.TestCase):
             with self.assertRaises(ValueError):
                 capture(self.lines[:cut])
 
+    def test_lms_and_roon_volume_evidence(self):
+        for server in ("LMS", "Roon"):
+            with self.subTest(server=server):
+                lines = [s.replace("STATE Connected", "STATE Connected · Route Player USB in " + server)
+                         for s in self.lines]
+                run = capture(lines)
+                self.assertEqual(run["server"], server)
+                self.assertTrue(all(evaluate(self.ref, run).values()))
+                gain_first = lines[:1] + [lines[2], lines[1]] + lines[3:]
+                self.assertTrue(capture(gain_first)["fixedGain"])
+                # Gain reported on an earlier connection cannot establish the new player's settings.
+                reconnected = lines[:3] + [lines[1]] + lines[3:]
+                self.assertFalse(capture(reconnected)["fixedGain"])
+                altered = lines[:-1] + ["2055 ZONE Volume adjust=1 L=65536 R=65536", lines[-1]]
+                self.assertFalse(evaluate(self.ref, capture(altered))["fixedGain"])
+        self.assertEqual(capture(self.lines)["server"], "SlimProto")
+
     def test_descriptor_selected_outputs(self):
         run = capture(self.lines)
         gr = dict(run["profile"], profile="20b1:3008", uac="2", config="1", control="0", bits="32",

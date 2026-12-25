@@ -10,6 +10,22 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
 
 /** Outbound, single-zone SlimProto client for a user-selected LAN server. */
 final class SlimClient implements Runnable, Closeable {
+    enum Server {
+        ROON("Roon","Roon Server","address"), LMS("LMS","Lyrion Music Server","lms_address");
+        final String label, title, addressKey;
+        Server(String label,String title,String addressKey) {
+            this.label=label; this.title=title; this.addressKey=addressKey;
+        }
+        String identityKey(boolean usb){
+            return (this==LMS?"lms_":"")+(usb?"usb_id":"identity");
+        }
+        boolean acceptsVolume(int adjust,int left,int right){
+            // LMS can send the old slider gain even when digital volume is disabled.
+            // A variable slider at 100% is not equivalent to disabling it.
+            return adjust==0 || (this==ROON && left==65536 && right==65536);
+        }
+    }
+    final Server server;
     private final String zoneName;
     interface Host {
         void status(String text);
@@ -31,9 +47,12 @@ final class SlimClient implements Runnable, Closeable {
     private DataOutputStream writer;
     private volatile boolean closed;
     private volatile Song current;
-    private volatile boolean fixed=true;
+    private volatile boolean fixed;
+    private boolean receivedGain;
 
-    SlimClient(Host host,String address,byte[] id,String renderer,String zoneName) {
+    SlimClient(Host host,String address,byte[] id,String renderer,String zoneName,Server server) {
+        this.server=server;
+        fixed=server==Server.ROON;
         this.zoneName=zoneName;
         this.host=host;
         this.address=address;
@@ -41,6 +60,7 @@ final class SlimClient implements Runnable, Closeable {
         this.renderer=renderer;
     }
 
+    String address(){return address;}
     private static void shut(Closeable c) {try {c.close();} catch(IOException ignored){}}
     @Override public void close() {
         closed=true;
@@ -84,25 +104,31 @@ final class SlimClient implements Runnable, Closeable {
                 if((target&mask)==(here&mask) && target!=here && !ip.equals(iface.getBroadcast())) return ip;
             }
         }
-        throw new IOException("Connect to the same LAN as Roon Server.");
+        throw new IOException("Connect to the same LAN as the music server.");
+    }
+    private String volumeHint() {
+        return server==Server.LMS?"LMS · Set this player to Fixed Volume":"Select Fixed Volume in Roon";
+    }
+    private String ready() {
+        return fixed?"Ready · Select "+zoneName+" in "+server.label:volumeHint();
     }
     @Override public void run() {
-        String why="Roon disconnected. Check Wi-Fi and reconnect.";
+        String why=null;
         try {
             InetAddress ip=localServer(address);
-            why="Check server IP and enable Squeezebox in Roon.";
+            why=server==Server.LMS?"Check LMS address and TCP port 3483.":"Check server IP and enable Squeezebox in Roon.";
             control.connect(new InetSocketAddress(ip,3483),5000);
             control.setTcpNoDelay(true);
             control.setKeepAlive(true);
             control.setSoTimeout(120000);
             writer=new DataOutputStream(new BufferedOutputStream(control.getOutputStream()));
             DataInputStream reader=new DataInputStream(new BufferedInputStream(control.getInputStream()));
-            String cap="Model=squeezelite,ModelName="+(zoneName.equals("Route Player USB")?zoneName:"Route Player")+",MaxSampleRate=192000,HasDigitalOut=1,Firmware=0.5,pcm,flc";
+            String cap="Model=squeezelite,ModelName="+(zoneName.equals("Route Player USB")?zoneName:"Route Player")+",MaxSampleRate=192000,HasDigitalOut=1,Firmware=0.6,pcm,flc";
             send("HELO",ByteBuffer.allocate(36+cap.length()).put((byte)12).put((byte)0).put(id)
                     .put(new byte[28]).put(cap.getBytes(US_ASCII)).array());
             name();
-            why="Server disconnected. Tap Roon to reconnect.";
-            host.status("Connected · Enable "+zoneName+" in Roon");
+            why=server.label+" disconnected. Tap Roon / LMS to reconnect.";
+            host.status(server==Server.LMS?"Waiting for LMS player settings…":"Connected · Enable "+zoneName+" in Roon");
             timer.scheduleAtFixedRate(()->{
                 try {Song s=current; if(s!=null && s.open && !s.paused) status("STMt",0);}
                 catch(IOException e){shut(control);}
@@ -116,7 +142,7 @@ final class SlimClient implements Runnable, Closeable {
             }
         } catch(Exception e) {
             if(!closed) {
-                if(e instanceof IOException && !control.isConnected() && why.startsWith("Roon disconnected")) why=e.getMessage();
+                if(why==null)why=e instanceof IOException?e.getMessage():"Check the server address.";
                 host.trace("Connection "+e.getClass().getSimpleName());
                 host.disconnected(why);
             }
@@ -139,9 +165,14 @@ final class SlimClient implements Runnable, Closeable {
         }
         if(cmd.equals("audg") && b.length>=22) {
             int l=packet.getInt(14),r=packet.getInt(18);
-            fixed=b[12]==0 || (l==65536 && r==65536);
+            boolean allowed=server.acceptsVolume(b[12],l,r);
+            boolean changed=!receivedGain || allowed!=fixed;
+            if(server==Server.LMS && !receivedGain)host.status("Connected · "+zoneName+" in LMS");
+            receivedGain=true;
+            fixed=allowed;
             host.trace("Volume adjust="+b[12]+" L="+l+" R="+r);
-            if(!fixed && s!=null) {clear();host.status("Use fixed volume in Roon");status("STMn",0);}
+            if(!fixed && s!=null && !s.stopped) {clear();host.status(volumeHint());status("STMn",0);}
+            else if(server==Server.LMS && changed)host.status(ready());
             return;
         }
         if(cmd.equals("cont")) {if(s!=null) s.resume();return;}
@@ -150,17 +181,19 @@ final class SlimClient implements Runnable, Closeable {
         if(op=='t') {status("STMt",b.length>=22?packet.getInt(18):0);return;}
         host.trace("Transport "+op);
         switch(op) {
-            case 'f','q' -> {clear();status("STMf",0);host.status("Ready · Select "+zoneName+" in Roon");}
+            case 'f','q' -> {clear();status("STMf",0);host.status(ready());}
             case 'p' -> {if(s!=null)s.pause();status("STMp",0);}
             case 'u' -> {if(s!=null)s.resume();status("STMr",0);}
             case 's' -> {
                 clear();
-                status("STMf",0);
-                if(!fixed) {status("STMn",0);host.status("Select Fixed Volume in Roon");return;}
+                // LMS ignores errors until it sees STMc for this stream. Keep
+                // Roon's established flush/start ordering on its own profile.
+                status(server==Server.LMS?"STMc":"STMf",0);
+                if(!fixed) {status("STMn",0);host.status(volumeHint());return;}
                 try {
                     Song next=new Song(b);
                     current=next;
-                    status("STMc",0);
+                    if(server==Server.ROON)status("STMc",0);
                     jobs.execute(next);
                 } catch(IOException e){status("STMn",0);host.status(e.getMessage());}
             }
@@ -174,7 +207,7 @@ final class SlimClient implements Runnable, Closeable {
         Format(byte[] b) throws IOException {
             if(b.length<28) throw new IOException("Incomplete stream command.");
             if(b[6]=='f'){type="flac"; hz=bits=0;return;}
-            if(b[6]!='p' || b[9]!='2' || (b[10]!='1' && b[10]!='0')) throw new IOException("Use stereo PCM in Roon.");
+            if(b[6]!='p' || b[9]!='2' || (b[10]!='1' && b[10]!='0')) throw new IOException("Use stereo FLAC or PCM.");
             type=b[10]=='0'?"be":"le";
             bits=(b[7]-'0'+1)*8;
             hz=switch(b[8]-'0') {
@@ -258,7 +291,7 @@ final class SlimClient implements Runnable, Closeable {
             port=packet.getShort(22)&65535;
             int target=packet.getInt(24);
             int peer=ByteBuffer.wrap(control.getInetAddress().getAddress()).getInt();
-            if(port<1024 || (target!=0 && target!=peer) || (b[15]&32)!=0) throw new IOException("Use a local Roon Server stream.");
+            if(port<1024 || (target!=0 && target!=peer) || (b[15]&32)!=0) throw new IOException("Use a local "+server.label+" stream.");
             request=Arrays.copyOfRange(b,28,b.length);
             String req=new String(request,US_ASCII);
             if(request.length>16384 || !req.startsWith("GET /") || req.indexOf('\0')>=0 || (req.contains("\r\n\r\n") && req.indexOf("\r\n\r\n")!=req.length()-4)) throw new IOException("Unsupported stream request.");
@@ -299,7 +332,7 @@ final class SlimClient implements Runnable, Closeable {
         }
         @Override public void run(){
             boolean acquired=false;
-            String failure="Stream ended early. Check Roon and Wi-Fi.";
+            String failure="Stream ended early. Check "+server.label+" and Wi-Fi.";
             try {
                 if(stopped || current!=this)return;
                 stream.connect(new InetSocketAddress(control.getInetAddress(),port),5000);

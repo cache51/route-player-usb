@@ -71,10 +71,11 @@ def describe(report):
     print("PASS — full track matched" if report["wholeTrackVerified"] else "NO FULL MATCH")
     stamp = report.get("lastStartMs")
     if stamp and stamp.isdigit():
-        print("Roon play started", datetime.datetime.fromtimestamp(int(stamp)/1000).isoformat(sep=" ", timespec="seconds"))
+        server = report.get("measured", {}).get("server", "SlimProto")
+        print(server, "play started", datetime.datetime.fromtimestamp(int(stamp)/1000).isoformat(sep=" ", timespec="seconds"))
     if "reason" in report:
         print(report["reason"])
-        print("Check USB Direct, the selected Roon zone and the last playback before trying again.")
+        print("Check USB Direct, the selected server player and the last playback before trying again.")
         for line in report["recentEvents"]:
             print(" ", line)
         return
@@ -92,7 +93,7 @@ def describe(report):
         if not report["checks"]["referenceLength"]:
             print("Use the exact local track from 0:00 to the end without seeking, then reconnect.")
         if not report["checks"]["fixedGain"]:
-            print("Check Fixed volume in the USB zone's device setup.")
+            print("Choose fixed output for the USB player in LMS or Fixed Volume in Roon.")
 
 
 def main():

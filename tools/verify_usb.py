@@ -1,4 +1,4 @@
-"""Check one uninterrupted Roon play against independent FLAC source and USB hashes."""
+"""Check one uninterrupted Roon or LMS play against independent FLAC source and USB hashes."""
 import argparse
 import json
 import pathlib
@@ -22,12 +22,19 @@ def capture(lines):
     attached = last("ATTACH ")
     device = events[attached][1].split()[1]
     preflight = last("SILENCE_OK USBPROOF ")
+    connected = last("STATE Connected")
+    connection = events[connected][1]
+    server = next((name for name in ("LMS", "Roon") if connection.endswith(" in " + name)), "SlimProto")
     rate, frames = map(int, events[preflight][1].split()[2:4])
     if not (rate in (44100, 48000) and frames == rate*4 and
             attached < last("AUTHORIZED") < preflight < start
-            and last("STATE Connected") < start):
-        raise ValueError("Missing an ordered DAC preflight and Roon connection")
-    vol = [text for _, text in events[:start] if text.startswith("ZONE Volume adjust=")]
+            and connected < start):
+        raise ValueError("Missing an ordered DAC preflight and server connection")
+    # The first gain can reach the audit log before the main thread posts
+    # Connected. For a reconnect require fresh evidence after the new status.
+    reconnect = any(text.startswith("STATE Connected") for _, text in events[:connected])
+    vol = [text for _, text in events[connected if reconnect else 0:start]
+           if text.startswith("ZONE Volume adjust=")]
     events = events[start:]
     end = last("DONE ")
     events = events[:end+1]
@@ -55,7 +62,8 @@ def capture(lines):
     timing = dict((k, int(v)) for k,v in (item.split("=") for item in timing[1:]))
     _, digest = one("SHA256 ")
     _, done = one("DONE ")
-    return dict(fixedGain=bool(vol and vol[-1].startswith("ZONE Volume adjust=0 ")),
+    gains = vol[-1:] + [text for _, text in events if text.startswith("ZONE Volume adjust=")]
+    return dict(server=server, fixedGain=bool(vol) and all(v.startswith("ZONE Volume adjust=0 ") for v in gains),
                 timing=timing, source=info[1], rate=int(info[2]), bits=int(info[3]), declaredFrames=int(info[4]),
                 profile=profile,
                 beforeHz=int(clock[1]), requestedHz=int(clock[2]), startHz=int(clock[3]),

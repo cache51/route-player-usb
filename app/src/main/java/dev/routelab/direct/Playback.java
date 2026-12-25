@@ -192,7 +192,22 @@ public final class Playback extends Service {
     private Item previous;
     private long previousFrame;
     private String streamHash;
-    String server() {return getSharedPreferences("zone",MODE_PRIVATE).getString("address","");}
+    private SlimClient.Server selected;
+    SlimClient.Server serverType(){
+        if(receiver!=null)return receiver.server;
+        if(selected!=null)return selected;
+        return getSharedPreferences("zone",MODE_PRIVATE).getBoolean("last_lms",false)
+                ?SlimClient.Server.LMS:SlimClient.Server.ROON;
+    }
+    String server(SlimClient.Server type){
+        return getSharedPreferences("zone",MODE_PRIVATE).getString(type.addressKey,"");
+    }
+    String server(){return receiver!=null?receiver.address():server(serverType());}
+    void startReceiver(SlimClient.Server type,String ip,boolean arm){
+        if(receiver!=null || loading || testing || usbBoot || (arm && playing))return;
+        selected=type;
+        if(arm)enableUsb(ip); else connect(ip);
+    }
     void connect(String address) {
         if(loading || receiver!=null || testing || usbBoot)return;
         if(!usb.armed && wired()==0){message="Connect wired headphones first.";update();return;}
@@ -202,9 +217,10 @@ public final class Playback extends Service {
         frame=0;
         proof="";
         item=new Item(zoneName(),null,new String[]{"INFO","PCM","44100","16","0"});
-        message="Connecting to Roon Server…";
+        SlimClient.Server type=serverType();
+        message="Connecting to "+type.title+"…";
         SharedPreferences prefs=getSharedPreferences("zone",MODE_PRIVATE);
-        String pref=usb.armed?"usb_id":"identity";
+        String pref=type.identityKey(usb.armed);
         String key=prefs.getString(pref,null);
         byte[] id=new byte[6];
         if(key==null) {
@@ -213,11 +229,11 @@ public final class Playback extends Service {
             prefs.edit().putString(pref,android.util.Base64.encodeToString(id,2)).apply();
         }else id=android.util.Base64.decode(key,2);
         Zone zone=new Zone();
-        receiver=zone.client=new SlimClient(zone,address,id,getApplicationInfo().nativeLibraryDir+"/libwired.so",zoneName());
+        receiver=zone.client=new SlimClient(zone,address,id,getApplicationInfo().nativeLibraryDir+"/libwired.so",zoneName(),type);
         zone.address=address;
         publish();
         update();
-        new Thread(receiver,"Roon control").start();
+        new Thread(receiver,type.label+" control").start();
     }
     private void disconnect(String text){
         SlimClient r=receiver;
@@ -244,7 +260,9 @@ public final class Playback extends Service {
         @Override public void status(String text){
             apply(()->{
                 if(usb.armed)usb.event("STATE "+text);
-                if(text.startsWith("Connected"))getSharedPreferences("zone",MODE_PRIVATE).edit().putString("address",address).apply();
+                if(text.startsWith("Connected"))getSharedPreferences("zone",MODE_PRIVATE).edit()
+                        .putString(client.server.addressKey,address)
+                        .putBoolean("last_lms",client.server==SlimClient.Server.LMS).apply();
                 if(!text.startsWith("Ready") || proof.isEmpty())message=text;
                 update();
             });
@@ -298,7 +316,7 @@ public final class Playback extends Service {
                         message=count==0?"Stream complete":"Finished with "+count+" underruns";
                         if(!usbProof(a)){message="USB completion unverified";return;}
                         if(streamHash!=null){
-                            proof=usbInfo()+"Roon stream · "+a[1]+" frames · "+count+" underruns\n"+sampleFormat+" · "+boundary()+"\nSHA-256\n"+streamHash+"\n\n";
+                            proof=usbInfo()+client.server.label+" stream · "+a[1]+" frames · "+count+" underruns\n"+sampleFormat+" · "+boundary()+"\nSHA-256\n"+streamHash+"\n\n";
                             Log.i(usb.armed?"UsbCheck":SONY?"PcmCheck":"SharedCheck","END "+item.rate+" "+line+" "+streamHash);
                         }
                     }
@@ -360,7 +378,7 @@ public final class Playback extends Service {
         PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,Playback.class).setAction("stop"),PendingIntent.FLAG_IMMUTABLE);
         Notification n=new Notification.Builder(this,CHANNEL)
                 .setSmallIcon(R.drawable.status).setContentTitle(item.name).setContentIntent(open)
-                .setContentText(receiver!=null && !opened()?"Roon receiver · Stop to disconnect":khz(item.rate)+" kHz  ·  "+(usbLive()?"USB Direct":direct?"Wired direct":shared?"Android shared":"Checking route"))
+                .setContentText(receiver!=null && !opened()?receiver.server.label+" receiver · Stop to disconnect":khz(item.rate)+" kHz  ·  "+(usbLive()?"USB Direct":direct?"Wired direct":shared?"Android shared":"Checking route"))
                 .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0))
                 .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_pause,"Stop",stop).build())
                 .setOngoing(true).setOnlyAlertOnce(true).build();
@@ -421,7 +439,7 @@ public final class Playback extends Service {
         update();
     }
     void stopPlayback() {
-        if(receiver!=null){disconnect("Roon disconnected");return;}
+        if(receiver!=null){disconnect(receiver.server.label+" disconnected");return;}
         pause("");
         frame=0;
         session.setActive(false);

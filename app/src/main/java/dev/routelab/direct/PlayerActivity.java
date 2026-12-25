@@ -141,24 +141,12 @@ public final class PlayerActivity extends Activity {
         gap(body,23);
         LinearLayout files=panel(body,true);
         choose=label(files,"Open file",15,WHITE,true);
-        roon=label(files,"Roon",15,GREEN,true);
+        roon=label(files,"Roon / LMS",14,GREEN,true);
         test=label(files,"Test 8 rates",14,GOLD,true);
         roon.setOnClickListener(v->{
             if(player==null)return;
             if(player.receiver!=null){player.stopPlayback();return;}
-            EditText address=new EditText(this);
-            address.setSingleLine();
-            address.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
-            address.setHint("Server IPv4 address");
-            address.setText(player.server());
-            address.setSelectAllOnFocus(true);
-            FrameLayout panel=new FrameLayout(this);
-            panel.setPadding(dp(22),dp(8),dp(22),0);
-            panel.addView(address);
-            new AlertDialog.Builder(this).setTitle("Roon receiver")
-                .setMessage("Use a trusted Wi-Fi network. In Roon, enable Squeezebox support under Setup and "+player.zoneName()+" under Audio. Choose fixed volume and check the device volume before playback.\n\nExperimental · No RAAT or ARC")
-                .setView(panel).setPositiveButton("Connect",(d,w)->{if(player!=null)player.connect(address.getText().toString().trim());})
-                .setNegativeButton("Cancel",null).show();
+            serverDialog(false);
         });
         for(TextView v:new TextView[]{choose,roon,test}){
             button(v,MUTED,15);v.setMinHeight(dp(51));expand(v);
@@ -193,18 +181,60 @@ public final class PlayerActivity extends Activity {
                 .setNegativeButton("Cancel",null).show();
             return;
         }
+        serverDialog(true);
+    }
+
+    private void serverDialog(boolean arm){
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout box=panel(null,false);
+        box.setPadding(dp(21),dp(10),dp(21),0);
+        scroll.addView(box);
+        if(arm){
+            TextView warning=label(box,"Full-level USB audio. Disconnect headphones, speakers and amps. Turn down the DAC before listening.",15,GOLD,true);
+            warning.setGravity(Gravity.START);
+        }
+        RadioGroup modes=new RadioGroup(this);
+        modes.setOrientation(LinearLayout.HORIZONTAL);
+        box.addView(modes,FILL,WRAP);
+        java.util.Map<Integer,SlimClient.Server> buttons=new java.util.HashMap<>();
+        java.util.Map<SlimClient.Server,String> drafts=new java.util.EnumMap<>(SlimClient.Server.class);
+        int current=View.NO_ID;
+        for(SlimClient.Server type:SlimClient.Server.values()){
+            RadioButton radio=new RadioButton(this);
+            radio.setId(View.generateViewId());
+            radio.setText(type.label);
+            radio.setMinHeight(dp(48));
+            modes.addView(radio,new RadioGroup.LayoutParams(0,WRAP,1));
+            buttons.put(radio.getId(),type);
+            drafts.put(type,player.server(type));
+            if(type==player.serverType())current=radio.getId();
+        }
         EditText address=new EditText(this);
         address.setSingleLine();
         address.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
-        address.setHint("Roon Server IPv4 (optional)");
-        address.setText(player.server());
+        address.setHint(arm?"Server IPv4 (optional)":"Server IPv4 address");
         address.setSelectAllOnFocus(true);
-        FrameLayout box=new FrameLayout(this);
-        box.setPadding(dp(22),dp(8),dp(22),0);
-        box.addView(address);
-        new AlertDialog.Builder(this).setTitle("USB Direct")
-            .setMessage("Disconnect headphones, speakers and amplifiers first. Audio can play at full level. Use the DAC’s hardware volume.\n\nConnect one USB audio DAC and allow access. The app checks four seconds of silence at 44.1 kHz, or 48 kHz if required.\n\nEnter your Roon Server on trusted Wi-Fi to list the zone before plugging in. Playback stays blocked until the check passes. Leave blank for local files.")
-            .setView(box).setPositiveButton("Arm USB",(d,w)->{if(player!=null)player.enableUsb(address.getText().toString().trim());})
+        box.addView(address,FILL,WRAP);
+        TextView guide=label(box,"",15,WHITE,false);
+        guide.setGravity(Gravity.START);
+        String name=arm?UsbRoute.NAME:player.zoneName();
+        modes.setOnCheckedChangeListener((group,id)->{
+            SlimClient.Server type=buttons.get(id);
+            if(type==null)return;
+            if(address.getTag()!=null)drafts.put((SlimClient.Server)address.getTag(),address.getText().toString());
+            address.setTag(type);
+            address.setText(drafts.get(type));
+            address.setSelection(address.length());
+            String help=type==SlimClient.Server.LMS
+                    ?"Enter the Lyrion (Logitech) Music Server IP on your LAN. Select "+name+" in LMS. Under Player → Audio → Volume Control, choose fixed output at 100%. Lower the "+(arm?"DAC":"device")+" volume first."
+                    :"Enable Squeezebox support in Roon Setup. Enable "+name+" under Audio and select Fixed Volume. No RAAT or ARC.";
+            guide.setText(help+(arm?"\\n\\nLeave blank for local files. Allow USB access and wait for the silent DAC check.":"\\n\\nUse trusted Wi-Fi. Turn down the hardware volume first."));
+        });
+        modes.check(current);
+        new AlertDialog.Builder(this).setTitle(arm?"USB Direct":"Music server")
+            .setView(scroll).setPositiveButton(arm?"Arm USB":"Connect",(d,w)->{
+                if(player!=null)player.startReceiver(buttons.get(modes.getCheckedRadioButtonId()),address.getText().toString().trim(),arm);
+            })
             .setNegativeButton("Cancel",null).show();
     }
 
@@ -232,14 +262,15 @@ public final class PlayerActivity extends Activity {
         usb.setText(armed?(setup?"Cancel USB setup":"End USB Direct"):"USB Direct");
         usb.setEnabled(armed || (!network && !p.playing && !p.loading && !p.testing));
         usb.setAlpha(usb.isEnabled()?1f:.42f);
-        hint.setText(armed?"Full-level USB audio  ·  Use DAC volume":Playback.SONY?"Local files  /  Roon     ·     Wired only":"Android shared output  ·  Rate may change");
-        roon.setText(network?"End zone":"Roon");
+        String service=p.serverType().label;
+        hint.setText(armed?"Full-level USB audio  ·  Use DAC volume":Playback.SONY?"Local files / Roon / LMS  ·  Wired only":"Android shared output  ·  Rate may change");
+        roon.setText(network?"End zone":"Roon / LMS");
         boolean idle=network && !p.opened() && !p.playing;
         meter.rate=idle?"Wi-Fi":Playback.khz(i.rate);
-        meter.mode=p.usbLive()?"USB":p.direct?"DIRECT":p.shared?"SHARED":idle?"ROON":p.playing?"OPENING":p.loading?"LOADING":"SOURCE";
+        meter.mode=p.usbLive()?"USB":p.direct?"DIRECT":p.shared?"SHARED":idle?service.toUpperCase(Locale.ROOT):p.playing?"OPENING":p.loading?"LOADING":"SOURCE";
         meter.live=p.direct;
         meter.waiting=idle;
-        meter.setContentDescription(idle?"Roon receiver":meter.mode+" "+meter.rate+" kHz");
+        meter.setContentDescription(idle?service+" receiver":meter.mode+" "+meter.rate+" kHz");
         meter.invalidate();
         if(p.testing || (setup && p.usb.problem.isEmpty()))getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -252,7 +283,7 @@ public final class PlayerActivity extends Activity {
         else if(setup && network)caption="Zone setup only · Connect your USB DAC";
         else if(setup)caption=p.message.isEmpty()?"Cancel setup and try again":p.message;
         else if(p.usbLive() && !p.networkPaused)caption="USB Direct   ·   "+Playback.khz(p.outputRate)+" kHz   ·   "+p.sampleFormat;
-        else if(p.networkPaused)caption="Paused in Roon";
+        else if(p.networkPaused)caption="Paused in "+service;
         else if(p.direct)caption="Direct   ·   "+Playback.khz(p.outputRate)+" kHz   ·   PCM"+p.containerBits;
         else if(p.shared)caption="Shared input   ·   "+Playback.khz(p.outputRate)+" kHz   ·   "+p.sampleFormat;
         else if(p.playing)caption=armed?"Opening USB DAC…":Playback.SONY?"Opening wired output…":"Opening Android output…";
@@ -265,13 +296,13 @@ public final class PlayerActivity extends Activity {
             slider.setProgress(i.length==0?0:(int)(p.frame*10000/i.length));
             elapsed.setText(time(p.frame,i.rate));
         }
-        total.setText(network?"Use Roon for playback":time(i.length,i.rate));
+        total.setText(network?"Use "+service+" for playback":time(i.length,i.rate));
         play.pause=p.playing;
         play.setVisibility(network?View.GONE:View.VISIBLE);
         back.setVisibility(network?View.GONE:View.VISIBLE);
         leftGap.setVisibility(network?View.GONE:View.VISIBLE);
         rightGap.setVisibility(network?View.GONE:View.VISIBLE);
-        stop.setContentDescription(network?"Disconnect Roon":"Stop");
+        stop.setContentDescription(network?"Disconnect "+service:"Stop");
         play.setContentDescription(p.playing?"Pause":"Play");
         play.invalidate();
         for(View v:new View[]{play,stop,back,test,choose,slider,roon}){
@@ -290,7 +321,7 @@ public final class PlayerActivity extends Activity {
                 p.shared?"Android shared input   ·   "+p.sampleFormat+"   ·   "+Playback.khz(p.outputRate)+" kHz":"No active output";
         String detail=p.usb.armed?"Direct USB audio · stereo PCM · fixed gain. The payload checksum covers source frames from completed USB transfers. It cannot measure internal DAC processing.":Playback.SONY?"Direct output requires wired headphones and the source rate. 24-bit audio uses a 32-bit container. Android routing cannot verify Sony’s DSP.":
                 "AAudio follows your Android media output. The rate shown is the app’s input to Android. The system, Bluetooth codec or device may resample or process audio. Wide PCM can use float32, which may round 32-bit samples. No bit-perfect claim.";
-        notice("Signal path",p.item.name+"\n"+route+"\n\n"+(p.receiver==null?"":"Roon Server · "+p.server()+"\nSqueezebox · unencrypted LAN\n\n")+p.proof+detail+"\n\nLast complete silent test\n"+last
+        notice("Signal path",p.item.name+"\n"+route+"\n\n"+(p.receiver==null?"":p.serverType().title+" · "+p.server()+"\nSlimProto · unencrypted LAN\n\n")+p.proof+detail+"\n\nLast complete silent test\n"+last
                 +"\n\nRoute Player "+BuildConfig.VERSION_NAME+"   ·   "+Build.MODEL+"   ·   Android "+Build.VERSION.RELEASE);
     }
     private void notice(String heading,String text){
