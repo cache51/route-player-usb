@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.000
+[Instrumental music, “Signal in Gold”]
+Bit-perfect Roon on Android without root.
+
+00:00:05.000 --> 00:00:10.000
+Roon shows a lossless stream to Route Player USB.
+The source is a 16-bit, 48 kHz stereo FLAC.
+
+00:00:10.000 --> 00:00:14.000
+USB Direct bypasses the Android audio
+mixer on a Samsung Galaxy Z Fold7.
+
+00:00:14.000 --> 00:00:17.500
+The Questyle M18i receives 48 kHz audio
+in 32-bit PCM slots.
+
+00:00:17.500 --> 00:00:21.000
+The 30-second track contains
+1,440,000 stereo frames.
+
+00:00:21.000 --> 00:00:25.000
+The packed source and completed USB transfers
+have matching SHA-256 checksums.
+
+00:00:25.000 --> 00:00:30.000
+Route Player USB is free and open source.
+cache51.github.io/route-player-usb

@@ -12,6 +12,14 @@
 > [!IMPORTANT]
 > **Version 0.5.1 brings the new Route Player logo to the Android launcher, player header and playback notification.** USB Direct automatically detects compatible USB Audio Class 1 and 2 DACs. See [compatibility](#compatibility) for the supported formats and hardware tests. The app supplies its own Roon endpoint. Other Android apps keep their own audio routes.
 
+## Watch the 30-second demo
+
+Roon streams “Signal in Gold” to a Samsung Galaxy Z Fold7 running Route Player USB 0.5.1. A Questyle M18i receives the music over USB at the original 48 kHz. **All 1,440,000 stereo frames matched** in the phone’s completed USB transfers.
+
+https://github.com/user-attachments/assets/7dcd33d5-78df-4988-b1cc-99ff0afc2ba8
+
+[Watch with captions](https://cache51.github.io/route-player-usb/#demo) · [Open the MP4](https://cache51.github.io/route-player-usb/assets/route-player-usb.mp4) · [How the comparison works](#verify-bit-perfect-playback)
+
 ## Screenshots
 
 <p align="center">
@@ -66,7 +74,7 @@ The parser tests use USB descriptors captured on Android. A matching profile sho
 | [Questyle M18i](tests/fixtures/dac-m18i.hex) | `20b1:307c` | Interface 1, alternate 1, PCM32 | 392 bytes |
 | [iFi iDSD GR 2](tests/fixtures/dac-gr2.hex) | `20b1:3008` | Interface 1, alternate 1, PCM32 | 784 bytes |
 
-**Hardware checks in 0.5.0** — On a Samsung Galaxy Z Fold7, the iFi iDSD GR 2 and Questyle M18i each completed a four-second 44.1 kHz, 16-bit silent FLAC over USB PCM32. Each delivered 176,400 stereo frames with matching source and USB silence checksums and zero underruns. Higher rates and bit-perfect Roon music playback on these two DACs remain unverified. The Sigma profile passed the descriptor tests.
+**Hardware checks in 0.5.0** — On a Samsung Galaxy Z Fold7, the iFi iDSD GR 2 and Questyle M18i each completed a four-second 44.1 kHz, 16-bit silent FLAC over USB PCM32. Each delivered 176,400 stereo frames with matching source and USB silence checksums and zero underruns. The Sigma profile passed the descriptor tests. The [0.5.1 demo](#watch-the-30-second-demo) adds a full-track music check at 48 kHz on the M18i. The GR 2 result covers the silent check only.
 
 The two devices sharing an ID use different settings. Route Player checks the format, terminal, endpoint directions, capacity and synchronization mode for each setting. Asynchronous outputs require explicit feedback. Adaptive and synchronous outputs use the nominal sample cadence. A UAC2 clock must expose a readable source, either directly or through one selector. A fixed-rate UAC1 output without a frequency control uses its single advertised rate. In that case the log records `rateMode=fixed` and the rate is inferred from the descriptor.
 
@@ -145,7 +153,9 @@ Roon's Signal Path describes what the server sends. A DAC's display can confirm 
 
 The driver checks each USB output packet's completion status and actual byte count. It computes one SHA-256 digest for the decoded stream and a second for the music bytes in completed USB buffers. Startup silence and final packet padding are excluded. The verifier compares both representations with independent FLAC and FFmpeg decodes of your original file.
 
-**Earlier playback checks** — USB playback was reported working on both the Samsung and the Walkman before 0.5.0. On the Samsung, a 44.1 kHz, 16-bit excerpt matched for all 519,204 stereo frames (11.773 seconds), including 4,153,632 bytes of USB PCM32. A separate 24-bit/96 kHz stream confirmed rate switching. The excerpt establishes a match only for that section. Whole-track USB checksum results for both devices remain unconfirmed.
+**Full-track result in 0.5.1** — On the Galaxy Z Fold7 and Questyle M18i, the original 16-bit, 48 kHz stereo FLAC matched the decoded audio. The M18i used 32-bit slots, so the independent reference placed the source bits in the high 16 bits and zero-filled the low 16. The reference and the completed USB audio bytes had the same SHA-256 digest, `595e366d5e0e84e4b74c3d67b4ad9ed7f48aa391a6e4a2688dbaeaac93746b42`. All 11 checks passed. The MP4 uses an AAC soundtrack made from the source music. The comparison used the original FLAC.
+
+**Earlier playback checks** — USB playback was reported working on both the Samsung and the Walkman before 0.5.0. On the Samsung, a 44.1 kHz, 16-bit excerpt matched for all 519,204 stereo frames (11.773 seconds), including 4,153,632 bytes of USB PCM32. A separate 24-bit/96 kHz stream confirmed rate switching. The excerpt establishes a match only for that section. A full-track checksum on the Walkman remains unconfirmed.
 
 **Where the evidence ends** — USB completion is a host-side observation. It cannot verify the DAC's internal processing, its analog output or Sony's S-Master HX signal path. This project does not use a USB protocol analyzer or digital loopback.
 
