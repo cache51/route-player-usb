@@ -1,4 +1,4 @@
-<a href="https://cache51.github.io/route-player-usb/"><img src="docs/assets/route-player.svg" width="76" alt="Route Player USB website"></a>
+<a href="https://cache51.github.io/route-player-usb/?from=readme"><img src="docs/assets/route-player.svg" width="76" alt="Route Player USB website"></a>
 
 # Route Player USB · Roon playback on Android
 
@@ -8,7 +8,7 @@
 
 **Use an Android phone or a Sony Walkman as a Roon zone for an external USB DAC.** Route Player receives audio from Roon Server over your local network. Its built-in USB audio driver sends integer PCM directly to a supported DAC, bypassing the Android mixer without root.
 
-[Website and quick start](https://cache51.github.io/route-player-usb/) · [Verify bit-perfect playback](#verify-bit-perfect-playback) · [Build from source](#build-from-source) · [MIT license](LICENSE)
+[Website and quick start](https://cache51.github.io/route-player-usb/?from=readme) · [Verify bit-perfect playback](#verify-bit-perfect-playback) · [Build from source](#build-from-source) · [MIT license](LICENSE)
 
 > [!WARNING]
 > **USB Direct can send full-level audio.** Disconnect headphones, speakers and downstream amplifiers during setup and verification. Before listening, stop playback and turn down your DAC or amplifier using its physical volume control. Android volume keys and Roon's slider cannot be relied on to reduce the level.
@@ -212,6 +212,10 @@ Look for **PASS — full track matched** or `"wholeTrackVerified": true`. The ve
 | Checksum fails | Check for resampling, DSP, volume leveling, a different master, a seek, a partial play or a second track in the log. A rate match by itself is insufficient. |
 
 ## Privacy and network use
+
+The APK button above downloads directly from GitHub. GitHub reports a raw download count that can include repeats. On the [website](https://cache51.github.io/route-player-usb/?from=readme#download), **Download & count once** is optional. That choice uses a separate service to deliver the GitHub release. After checking the APK size and SHA-256, the browser sends a one-use transfer receipt and the source label from the link. The service keeps totals by version and source. Receipts expire after 15 minutes and are deleted on use or during later cleanup. Hosting providers may process network metadata.
+
+The browser stores a local marker for each counted version. Separate profiles or cleared storage can result in extra counts. These are estimates of verified browser transfers, not people or installations. Use **Exclude this browser** on the website to skip counting. The Android app does not contact the counter.
 
 Use a trusted LAN. SlimProto control and the HTTP audio stream are unencrypted. The app connects to the chosen server on TCP port 3483 and a stream port provided by that server. It saves the last server address and a random local player identity for each zone type. It needs no Roon account credentials, microphone, root privileges or broad storage access.
 

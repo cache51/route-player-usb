@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0b0c">
+  <meta name="referrer" content="no-referrer">
   <title>Route Player USB — Bit-perfect Roon playback on Android without root</title>
   <meta name="description" content="Turn an Android phone or Walkman into a Roon zone for your USB DAC. Bypass the Android mixer without root, play PCM up to 192 kHz and verify the samples.">
   <link rel="canonical" href="https://cache51.github.io/route-player-usb/">
@@ -21,6 +22,8 @@
   <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script src="site.js" defer></script>
+  <link rel="stylesheet" href="download.css">
+  <script type="module" src="download.js"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -163,9 +166,11 @@
         <details><summary>What if my DAC isn’t recognized?</summary><p>Check the USB data cable, DAC input mode and Android permission. Some devices need more power than a phone can provide. Route Player stops if it cannot preserve the sample rate or bit depth. Native DSD, DoP and multichannel audio are unsupported.</p></details>
       </div>
     </section>
-    <section class="download band">
+    <section class="download band" id="download">
       <div class="wrap">
-        <div><h2>Get Route Player USB</h2><p>Free and open source under the MIT license. This prerelease uses a development signing certificate.</p></div>
+        <div><h2>Get Route Player USB</h2><p>Free and open source under the MIT license. This prerelease uses a development signing certificate.</p>
+          <p class="privacy" id="privacy" hidden><span id="privacy-note"></span> <button id="exclude" type="button">Exclude this browser</button></p>
+        </div>
         <div><a class="btn primary" href="https://github.com/cache51/route-player-usb/releases/download/v0.5.1/Route-Player-0.5.1.apk"><svg aria-hidden="true"><use href="#i-download"/></svg>Download APK</a>
           <a class="sums" href="https://github.com/cache51/route-player-usb/releases/download/v0.5.1/SHA256SUMS">v0.5.1 SHA-256 checksums</a></div>
       </div>
@@ -179,6 +184,20 @@
   <dialog aria-label="Screenshot preview">
     <form method="dialog"><button aria-label="Close screenshot"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></form>
     <img alt="">
+  </dialog>
+  <dialog id="download-choice" aria-labelledby="download-title">
+    <form method="dialog"><button aria-label="Close download options"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></form>
+    <div class="kicker">Android 8.0+ · 5.9 MB</div>
+    <h2 id="download-title">Route Player USB 0.5.1</h2>
+    <p id="download-info">Choose a direct GitHub download or help us measure where listeners find Route Player.</p>
+    <div id="download-options">
+      <a id="direct" class="btn primary" rel="noreferrer" autofocus>Download from GitHub</a>
+      <button id="measured" class="btn outline" type="button">Download &amp; count once</button>
+      <p class="fine">With counting enabled, our service delivers the same APK. Your browser checks the file and remembers this version. We count one transfer for <strong id="channel"></strong>. No in-app tracking.</p>
+    </div>
+    <div id="download-progress" role="status"></div>
+    <a class="btn primary" id="manual" hidden>Save APK again</a>
+    <a class="fallback" id="fallback" rel="noreferrer" hidden>Download directly from GitHub</a>
   </dialog>
 </body>
 </html>
