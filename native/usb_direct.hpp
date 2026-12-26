@@ -11,7 +11,9 @@
 
 namespace uac {
 constexpr int route=INT32_MAX-1;
-constexpr unsigned packets=32,depth=10,fbDepth=4;
+// Each OUT request covers 4 ms. Keep network music queued in the USB
+// controller while Android briefly suspends the app during task switches.
+constexpr unsigned packets=32,baseDepth=10,depth=64,fbDepth=4;
 struct Request {
     alignas(usbdevfs_urb) uint8_t storage[sizeof(usbdevfs_urb)+packets*sizeof(usbdevfs_iso_packet_desc)]{};
     alignas(8) uint8_t bytes[packets*1024]{};
@@ -217,30 +219,32 @@ struct Device {
 };
 }
 
-template<class Input>
+template<class Input,class UsbDevice=uac::Device>
 static int playUsb(Input &s,uint64_t offset,int route){
     using namespace uac;
     constexpr bool network=std::is_same<Input,Stream>::value;
     Pipeline<Input> pipeline(s,offset,network?(s.rate*3+8191)/8192:6);
     auto *slot=pipeline.next();
     if(!slot || stopping)return error("No audio received.");
-    Device usb;
+    UsbDevice usb;
     if(usb.configure(s.rate,s.bits))return 1;
     const auto &profile=usb.p;
     const unsigned bytes=2*profile.slot,perRequest=profile.ticks/250;
-    const unsigned depthMs=1000*depth*perRequest/profile.ticks;
+    constexpr unsigned target=network?depth:baseDepth;
     PacketClock clock(s.rate,profile.ticks,profile.base);
     picosha2::hash256_one_by_one payload;
     size_t cursor=0;
     uint64_t queued=0,completed=0,sent=0,retired=0;
     int64_t last=millis(),lastFeedback=last,lastEvent=last;
     bool opened=false,held=false,finished=false;
-    unsigned warmupRejected=0,stable=0;
+    uint64_t feedbackEpoch=0;
+    int64_t recoveringSince=0;
+    unsigned warmupRejected=0,stable=0,underruns=0;
     int64_t peakGap=0,nextProgress=last+30000;
     auto queue=[&](Request &r,bool prime){
         r.prepare(profile,false);
         auto *urb=r.urb();
-        r.sequence=queued++;
+        r.sequence=queued;
         for(unsigned i=0;i<perRequest;i++){
             unsigned frames=clock.next();
             if(!frames || frames*bytes>profile.maxPacket)return error("Invalid USB packet length.");
@@ -264,14 +268,24 @@ static int playUsb(Input &s,uint64_t offset,int route){
             urb->buffer_length+=frames*bytes;
         }
         int status=usb.submit(r);
-        return status?error("USB audio submission failed.",status):0;
+        if(!status)++queued;
+        return status;
     };
     for(unsigned i=depth;profile.feedback && i<depth+fbDepth;i++){
         auto &r=usb.requests[i]; r.prepare(profile,true);
         int rc=usb.submit(r);
         if(rc)return error("USB feedback endpoint unavailable.",rc);
     }
-    for(unsigned i=0;i<depth;i++)if(queue(usb.requests[i],true))return 1;
+    for(unsigned i=0;i<target;i++){
+        int rc=queue(usb.requests[i],true);
+        if(!rc)continue;
+        // Some controllers limit outstanding transfers. Only accept a
+        // smaller queue while priming with silence, never drop music.
+        if(i>=baseDepth && (rc==-ENOSPC || rc==-ENOMEM || rc==-EAGAIN || rc==-ENOBUFS))break;
+        return rc<0?error("USB audio submission failed.",rc):1;
+    }
+    const unsigned depthMs=1000*queued*perRequest/profile.ticks;
+    if(network)printf("UACPROGRESS 0 0 0 0 depthMs=%u\n",depthMs);
     while(!stopping && completed<queued){
         Request *r=nullptr;
         int rc=usb.reap(r);
@@ -296,7 +310,9 @@ static int playUsb(Input &s,uint64_t offset,int route){
                 return error("Short or failed USB packet.",int(d.status));
             }
             if(fb && d.actual_length>d.length)return error("Invalid feedback packet length.");
-            if(fb && (d.actual_length==3 || d.actual_length==4)){
+            // After a freeze, outstanding feedback can predate the entire
+            // stall. Only requests sent since wakeup can re-lock the clock.
+            if(fb && r->sequence==feedbackEpoch && (d.actual_length==3 || d.actual_length==4)){
                 auto *report=r->bytes+i*profile.fbBytes;
                 uint32_t word=d.actual_length==3?u24(report):u32(report);
                 if(clock.accept(word,d.actual_length)){lastFeedback=millis();++stable;}
@@ -309,15 +325,41 @@ static int playUsb(Input &s,uint64_t offset,int route){
         }
         if(fb){
             r->prepare(profile,true);
+            r->sequence=feedbackEpoch;
             if((rc=usb.submit(*r)))return error("USB feedback resubmit failed.",rc);
             continue;
         }
         int64_t now=millis();
         peakGap=std::max(peakGap,now-last);
-        if(now-last>int64_t(depthMs))return error("USB scheduling gap exceeded queue depth.",int(now-last));
+        if(now-last>=int64_t(depthMs)){
+            if(!network || !opened)return error("USB scheduling gap exceeded queue depth.",int(now-last));
+            // A late wakeup alone doesn't invalidate a completed transfer.
+            // Refill in sequence using ISO_ASAP. Keep the control session,
+            // but never certify an uninterrupted play after a possible gap.
+            ++underruns;
+            if(profile.feedback && !finished && !recoveringSince){
+                ++feedbackEpoch;
+                stable=0;
+                recoveringSince=now;
+            }
+            printf("UACPROGRESS %llu %u %u %lld gapMs=%lld depthMs=%u underruns=%u\n",
+                (unsigned long long)retired,clock.reports,clock.rejected-warmupRejected,
+                (long long)peakGap,(long long)(now-last),depthMs,underruns);
+        }
         last=now;
         if(!opened && now-lastEvent>1000)return error("USB clock not stable.");
-        if(profile.feedback && now-lastFeedback>350)return error("No valid asynchronous USB feedback.");
+        if(recoveringSince){
+            if(now-recoveringSince>350)return error("USB feedback did not recover.");
+            if(stable>=4){
+                if(usb.getClock()!=s.rate || !usb.validClock() || !usb.selectorOK(false))
+                    return error("DAC rate changed during recovery.");
+                printf("UACPROGRESS %llu %u %u %lld feedbackRestoredMs=%lld\n",
+                    (unsigned long long)retired,clock.reports,clock.rejected-warmupRejected,
+                    (long long)peakGap,(long long)(now-recoveringSince));
+                recoveringSince=0;
+            }
+        }else if(profile.feedback && now-lastFeedback>350 && !finished)
+            return error("No valid asynchronous USB feedback.");
         if(r->sequence!=completed++)return error("Out-of-order USB completion.");
         if(r->samples){
             payload.process(r->bytes,r->bytes+r->samples*bytes);
@@ -339,19 +381,24 @@ static int playUsb(Input &s,uint64_t offset,int route){
             printf("TIME %llu %llu\n",(unsigned long long)(offset+retired),(unsigned long long)retired);
             lastEvent=now;
         }
-        if(!finished && queue(*r,!opened))return 1;
+        if(!finished){
+            // Keep the endpoint active with silence until new feedback is
+            // stable. Do not consume or duplicate any source samples.
+            int status=queue(*r,!opened || recoveringSince!=0);
+            if(status)return status<0?error("USB audio submission failed.",status):1;
+        }
     }
     if(stopping)return 1;
     if(!opened || !finished || !retired || retired!=sent || !pipeline.complete())
         return error("Incomplete USB delivery.");
     unsigned actual=usb.getClock();
     if(actual!=s.rate || !usb.validClock() || !usb.selectorOK(false))return error("DAC rate changed.",actual);
-    printf("UACTIMING maxGapMs=%lld depthMs=%u ignoredBeforeAudio=%u rejectedDuringAudio=%u\n",
-        (long long)peakGap,depthMs,warmupRejected,clock.rejected-warmupRejected);
+    printf("UACTIMING maxGapMs=%lld depthMs=%u ignoredBeforeAudio=%u rejectedDuringAudio=%u targetMs=%u\n",
+        (long long)peakGap,depthMs,warmupRejected,clock.rejected-warmupRejected,1000*target*perRequest/profile.ticks);
     payload.finish();
     printf("USBPROOF %u %llu %llu %u %u %s\n",actual,(unsigned long long)retired,
         (unsigned long long)completed*perRequest,clock.reports,clock.rejected,
         picosha2::get_hash_hex_string(payload).c_str());
-    pipeline.report(sent,uint32_t(retired),0);
+    pipeline.report(sent,uint32_t(retired),underruns);
     return 0;
 }

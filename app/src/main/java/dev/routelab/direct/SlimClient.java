@@ -153,6 +153,29 @@ final class SlimClient implements Runnable, Closeable {
         current=null;
         if(s!=null) s.stop();
     }
+    // Audio focus belongs to this stream, not the lifetime of the player.
+    // Never translate a local interruption into a remote Play command.
+    boolean waitingForFocus() {
+        Song s=current;
+        return s!=null && !s.stopped && s.focusHold;
+    }
+    void holdForFocus(boolean hold) {
+        Song s=current;
+        if(s!=null)s.focus(hold);
+    }
+    void interruptStream() {
+        Song s=current;
+        if(s==null || s.stopped || closed)return;
+        s.stop();
+        // Notify the server of an interrupted track off the Android main thread.
+        // Keep the control connection and USB authorization for the next Play.
+        try {
+            timer.execute(()->{
+                if(closed || current!=s)return;
+                try{status("STMn",0);}catch(IOException e){shut(control);}
+            });
+        } catch(RejectedExecutionException ignored) { /* receiver already closed */ }
+    }
     private void handle(byte[] b) throws IOException {
         String cmd=new String(b,0,4,US_ASCII);
         ByteBuffer packet=ByteBuffer.wrap(b);
@@ -281,7 +304,7 @@ final class SlimClient implements Runnable, Closeable {
         final Format fmt;
         final int port;
         volatile Process proc;
-        volatile boolean stopped,paused,open;
+        volatile boolean stopped,paused,focusHold,open;
         volatile int elapsed,queued,worker;
         volatile long bytes;
         Song(byte[] b) throws IOException {
@@ -299,14 +322,22 @@ final class SlimClient implements Runnable, Closeable {
         }
         synchronized void change(boolean value) {
             paused=value;
+            applyHold();
+        }
+        synchronized void focus(boolean value) {
+            if(stopped || current!=this || focusHold==value)return;
+            focusHold=value;
+            if(!paused)applyHold();
+        }
+        private void applyHold() {
             // Only signal the live native child identified over the private pipe.
-            if(!stopped && worker>0 && proc!=null && proc.isAlive())host.hold(worker,value);
+            if(!stopped && worker>0 && proc!=null && proc.isAlive())host.hold(worker,paused || focusHold);
             notifyAll();
         }
         void pause(){change(true);}
         void resume(){change(false);}
         synchronized boolean active() throws InterruptedException {
-            while(paused && current==this && !stopped)wait();
+            while((paused || focusHold) && current==this && !stopped)wait();
             return !stopped && !closed && current==this;
         }
         void stop(){
@@ -366,7 +397,7 @@ final class SlimClient implements Runnable, Closeable {
                                 synchronized(this){
                                     worker=Integer.parseInt(parts[5]);
                                     open=true;
-                                    if(paused)change(true);
+                                    if(paused || focusHold)applyHold();
                                 }
                                 status("STMs",0);
                                 host.event(result);

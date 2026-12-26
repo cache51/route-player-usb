@@ -64,6 +64,17 @@ class UsbEvidence(unittest.TestCase):
             with self.assertRaises(ValueError):
                 capture(self.lines[:cut])
 
+    def test_background_usb_queue(self):
+        run = capture(self.lines)
+        for depth, gap, clean in ((256,171,True), (180,171,True), (168,171,False),
+                                  (256,256,False), (260,171,False), (254,171,False),
+                                  (36,9,False), (40,40,False)):
+            with self.subTest(depth=depth, gap=gap):
+                timing = dict(run["timing"], depthMs=depth, targetMs=256, maxGapMs=gap)
+                self.assertEqual(evaluate(self.ref, dict(run, timing=timing))["queueMaintained"], clean)
+        legacy = dict(run["timing"], depthMs=256, maxGapMs=171)
+        self.assertFalse(evaluate(self.ref, dict(run, timing=legacy))["queueMaintained"])
+
     def test_lms_and_roon_volume_evidence(self):
         for server in ("LMS", "Roon"):
             with self.subTest(server=server):

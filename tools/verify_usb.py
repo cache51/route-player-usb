@@ -107,6 +107,10 @@ def evaluate(ref, run):
     sha = ref["usbSha256"] if wider else ref["sha256"]
     crc = ref["usbCrc32"] if wider else ref["crc32"]
     duration = ref["frames"] / ref["rate"]
+    # Legacy renderers always primed ten 4 ms requests. New network streams
+    # report the depth actually admitted by the controller, up to 64 requests.
+    timing = run["timing"]
+    depth, target = timing["depthMs"], timing.get("targetMs", 40)
     return dict(
         independentNonSilentSource=(ref["channels"] == 2 and ref["nonZeroSamples"] > 0 and
             ref["ffmpegMatches"] and ref["flacMd5Verified"] and ref["usbBytes"] == 8*ref["frames"]),
@@ -121,7 +125,8 @@ def evaluate(ref, run):
         fixedGain=run["fixedGain"],
         clockFeedback=((run["feedback"] > 0 if feedback_required else run["feedback"] == run["rejectedFeedback"] == 0) and run["rejectedFeedback"] == run["timing"]["ignoredBeforeAudio"]
                        and run["timing"]["rejectedDuringAudio"] == 0),
-        queueMaintained=0 < run["timing"]["maxGapMs"] < run["timing"]["depthMs"] == 40,
+        queueMaintained=(target in (40, 256) and 40 <= depth <= target and depth % 4 == 0
+                         and 0 < timing["maxGapMs"] < depth),
         packetTiming=(ticks > 0 and abs(run["packets"]/ticks - duration) < duration*.02 + .5 and
             abs(run["elapsedMs"] - run["packets"]*1000/ticks) < 500),
         rendererComplete=run["rendererErrors"] == 0)

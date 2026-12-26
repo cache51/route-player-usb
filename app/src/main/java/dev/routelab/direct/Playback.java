@@ -48,6 +48,7 @@ public final class Playback extends Service {
     private MediaSession session;
     private AudioFocusRequest focus;
     private PowerManager.WakeLock wake;
+    private final SamsungUsbPlayback samsungPlayback=new SamsungUsbPlayback();
     private volatile Process child;
     private volatile int generation;
     private File cache;
@@ -332,6 +333,41 @@ public final class Playback extends Service {
         else update();
     }
 
+    static final String KEEP_USB_MUSIC="keep_usb_music";
+    static boolean keepUsbPlaying(int change, int route, boolean enabled) {
+        return enabled && route==UsbRoute.ID && change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK;
+    }
+    private void audioFocusChanged(int change) {
+        if(!focused || !playing)return;
+        boolean keep=keepUsbPlaying(change,wiredId,
+                getSharedPreferences("zone",MODE_PRIVATE).getBoolean(KEEP_USB_MUSIC,true));
+        String event="FOCUS "+change+(keep?" USB continues":"");
+        Log.i("RouteFocus",event);
+        if(usb.armed)usb.event(event);
+        // Only a duckable alert may be ignored. Never change the USB samples,
+        // release a previous interruption, or take focus from another player.
+        if(keep)return;
+        if(receiver==null || usbBoot){
+            if(change<0)pause("Audio focus lost.");
+            return;
+        }
+        switch(change){
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> receiver.holdForFocus(true);
+            case AudioManager.AUDIOFOCUS_GAIN -> {
+                if(!receiver.waitingForFocus())return;
+                if(wired()!=wiredId || (usb.armed && !usb.validated)){
+                    pause("Audio device disconnected.");
+                    return;
+                }
+                receiver.holdForFocus(false);
+            }
+            case AudioManager.AUDIOFOCUS_LOSS -> receiver.interruptStream();
+            default -> {return;}
+        }
+        update();
+    }
+
     @Override public void onCreate() {
         super.onCreate();
         audio=getSystemService(AudioManager.class);
@@ -353,13 +389,18 @@ public final class Playback extends Service {
         focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                // Ask for the callback so the per-player preference works even
+                // when the output is outside Android's mixer.
                 .setWillPauseWhenDucked(true)
-                .setOnAudioFocusChangeListener(change->{if(change<0 && playing) pause("Audio focus lost.");},main).build();
+                .setOnAudioFocusChangeListener(this::audioFocusChanged,main).build();
         getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel(CHANNEL,"Audio playback",NotificationManager.IMPORTANCE_LOW));
         session=new MediaSession(this,"RoutePlayer");
         session.setCallback(new MediaSession.Callback(){
-            @Override public void onPause(){ pause(""); }
+            @Override public void onPause(){
+                if(receiver!=null && !usbBoot)receiver.interruptStream();
+                else pause("");
+            }
             @Override public void onStop(){ stopPlayback(); }
             @Override public void onPlay(){ if(!playing && !loading) play(); }
             @Override public void onSeekTo(long ms){ if(!testing) seek(ms*item.rate/1000); }
@@ -395,6 +436,14 @@ public final class Playback extends Service {
     }
 
     private void mediaState() {
+        // Samsung can't see the native USB stream in Android's media mixer.
+        // Tie the silent Android track to actual playback, never an idle zone.
+        if("samsung".equalsIgnoreCase(Build.MANUFACTURER)){
+            boolean active=foreground && focused && playing && !networkPaused &&
+                    usbLive() && !usbBoot && !testing;
+            String event=samsungPlayback.update(audio,active);
+            if(event!=null)usb.event(event);
+        }
         session.setPlaybackState(new PlaybackState.Builder().setActions(receiver!=null?PlaybackState.ACTION_STOP:PlaybackState.ACTION_PLAY |
                 PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_STOP | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SEEK_TO)
                 .setState(playing && !networkPaused?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED,

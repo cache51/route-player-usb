@@ -1,5 +1,10 @@
 // Pin the expected bytes independently of the counter. Keep GitHub as a fallback.
 export const release = {
+  version: '0.6.0',
+  bytes: 5899457,
+  sha256: '20f2de6efe49d212a55d7e90f53e2f80ee9ffc33ec209c6587425193ed684660'
+};
+export const previous = {
   version: '0.5.1',
   bytes: 5892889,
   sha256: 'd5c60f58a4929827bedd920380b8417faff082e39619f326cb953b9ed341a8d9'
@@ -9,7 +14,7 @@ export const beta = {
   bytes: 5895241,
   sha256: '9cb4343289a903a5a6a5c92b5222b6b11c2d8afb7754b86a8a532a7e336ebb17'
 };
-const releases = [release, beta];
+const releases = [release, previous, beta];
 export const filename = build => 'Route-Player-' + build.version + '.apk';
 export function releaseFor(href) {
   return releases.find(build => href === 'https://github.com/cache51/route-player-usb/releases/download/v'

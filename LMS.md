@@ -1,8 +1,8 @@
 # Route Player USB with Lyrion Music Server
 
-Version **0.6.0-beta1** connects to Lyrion Music Server (formerly Logitech Media Server) over [SlimProto](https://lyrion.org/reference/slimproto-protocol/). Choose music in LMS or an LMS controller. The Android app acts as the player. No Roon account, Roon Server or root access is required.
+Version **0.6.0** connects to Lyrion Music Server (formerly Logitech Media Server) over [SlimProto](https://lyrion.org/reference/slimproto-protocol/). Choose music in LMS or an LMS controller. The Android app acts as the player. No Roon account, Roon Server or root access is required.
 
-Install the [0.6.0-beta1 APK](https://github.com/cache51/route-player-usb/releases/download/v0.6.0-beta1/Route-Player-0.6.0-beta1.apk) on Android 8 or newer, or [build this revision from source](README.md#build-from-source). The 0.5.1 download lacks the LMS picker. The beta uses the same application ID and development signing certificate as the project's 0.5.1 APK.
+Install the [0.6.0 APK](https://github.com/cache51/route-player-usb/releases/download/v0.6.0/Route-Player-0.6.0.apk) on Android 8 or newer, or [build this revision from source](README.md#build-from-source). The 0.6.0 release includes both Roon and LMS. It uses the same application ID and development signing certificate as the project's 0.5.1 APK.
 
 ## Connect a player
 
@@ -28,9 +28,11 @@ If the player is missing, check the IP, guest Wi-Fi isolation and access to the 
 - **SHARED** uses Android media output. Android can change the volume or resample. On an LG V35, G7 or V60, try this mode with the headphone jack. The app has no LG-specific Quad DAC controls. These phones and their analog outputs have not been tested.
 - **DIRECT** is the existing guarded Walkman wired route. It was not exercised in this LMS test.
 
-Use local stereo FLAC or PCM for this beta. Internet radio, third-party streaming plugins, synchronized groups and gapless transitions are outside the tested scope.
+Use local stereo FLAC or PCM. Internet radio, third-party streaming plugins, synchronized groups and gapless transitions are outside the tested scope.
 
-## Test results for 0.6.0-beta1
+## LMS 9.1.1 test results
+
+The following hardware-independent measurements are from [0.6.0-beta1](https://github.com/cache51/route-player-usb/releases/download/v0.6.0-beta1/LMS-verification.json).
 
 A real [LMS 9.1.1 server](https://lyrion.org/downloads/) streamed three non-silent stereo files to the Android emulator over SlimProto and HTTP. Reference hashes came from an independent FFmpeg decode. The app hashed PCM submitted to Android's shared AAudio output. The 24-bit signal used 32-bit slots with the source in the high 24 bits.
 

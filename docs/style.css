@@ -82,9 +82,9 @@ h1 em {
 .outline:hover,.repo:hover { border-color:#b5925e; background-color:#f9c8800a }
 .build { text-align:left; padding:14px 22px; white-space:nowrap }
 .build small { display:block; font-size:.875rem; margin-top:4px; font-weight:500; letter-spacing:0 }
-.build.beta { color:var(--gold); border-color:#d29c57a1; background:#211b14 }
-.build.beta:hover { background:#34291b; border-color:var(--gold); transform:translateY(-2px) }
-.build.beta small { color:#efdec3 }
+.build.notes { color:var(--gold); border-color:#d29c57a1; background:#211b14 }
+.build.notes:hover { background:#34291b; border-color:var(--gold); transform:translateY(-2px) }
+.build.notes small { color:#efdec3 }
 .version a { text-decoration:underline; text-underline-offset:4px; text-decoration-color:#ffffff52 }
 .version { color:var(--soft); gap:12px; font-size:13px; letter-spacing:.015em; font-variant-numeric:tabular-nums }
 .version i { width:3px; height:3px; border-radius:50%; background:currentColor; opacity:.7 }

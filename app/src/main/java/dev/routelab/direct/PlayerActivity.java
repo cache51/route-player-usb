@@ -165,6 +165,18 @@ public final class PlayerActivity extends Activity {
         usb=label(body,"USB Direct",15,GOLD,true);
         button(usb,MUTED,15);usb.setMinHeight(dp(48));
         usb.setOnClickListener(v->usbSetup());
+        SharedPreferences prefs=getSharedPreferences("zone",MODE_PRIVATE);
+        Switch alerts=new Switch(this);
+        alerts.setText(R.string.keep_usb_music);
+        alerts.setTextSize(15);
+        alerts.setTextColor(WHITE);
+        alerts.setSwitchPadding(dp(14));
+        alerts.setMinHeight(dp(52));
+        alerts.setPadding(dp(4),dp(8),dp(4),dp(6));
+        alerts.setChecked(prefs.getBoolean(Playback.KEEP_USB_MUSIC,true));
+        alerts.setOnCheckedChangeListener((button,enabled)->
+                prefs.edit().putBoolean(Playback.KEEP_USB_MUSIC,enabled).apply());
+        body.addView(alerts,FILL,WRAP);
         gap(body,10);
         hint=label(body,"",12,GREY,false);
         setContentView(scroller);
@@ -228,7 +240,7 @@ public final class PlayerActivity extends Activity {
             String help=type==SlimClient.Server.LMS
                     ?"Enter the Lyrion (Logitech) Music Server IP on your LAN. Select "+name+" in LMS. Under Player → Audio → Volume Control, choose fixed output at 100%. Lower the "+(arm?"DAC":"device")+" volume first."
                     :"Enable Squeezebox support in Roon Setup. Enable "+name+" under Audio and select Fixed Volume. No RAAT or ARC.";
-            guide.setText(help+(arm?"\\n\\nLeave blank for local files. Allow USB access and wait for the silent DAC check.":"\\n\\nUse trusted Wi-Fi. Turn down the hardware volume first."));
+            guide.setText(help+"\n\n"+(arm?"Leave blank for local files. Allow USB access and wait for the silent DAC check.":"Use trusted Wi-Fi. Turn down the hardware volume first."));
         });
         modes.check(current);
         new AlertDialog.Builder(this).setTitle(arm?"USB Direct":"Music server")
@@ -282,6 +294,7 @@ public final class PlayerActivity extends Activity {
         if(setup && p.usb.checking)caption="Testing USB with silence…";
         else if(setup && network)caption="Zone setup only · Connect your USB DAC";
         else if(setup)caption=p.message.isEmpty()?"Cancel setup and try again":p.message;
+        else if(network && p.receiver.waitingForFocus())caption="Paused · Waiting for audio focus";
         else if(p.usbLive() && !p.networkPaused)caption="USB Direct   ·   "+Playback.khz(p.outputRate)+" kHz   ·   "+p.sampleFormat;
         else if(p.networkPaused)caption="Paused in "+service;
         else if(p.direct)caption="Direct   ·   "+Playback.khz(p.outputRate)+" kHz   ·   PCM"+p.containerBits;
