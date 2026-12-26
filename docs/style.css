@@ -42,7 +42,7 @@ header { background:rgb(11 11 12 / 95%); backdrop-filter:blur(18px); border-bott
 .brand { flex:none; font-size:22px; font-weight:690; letter-spacing:-.045em; gap:12px; white-space:nowrap }
 .brand b { font-weight:inherit; color:var(--gold) }
 .brand img { width:40px }
-nav { gap:clamp(24px,3vw,48px); margin-right:6%; height:100%; color:#bcbbc0; font-size:15px; font-weight:510 }
+nav { gap:clamp(18px,2vw,34px); height:100%; color:#bcbbc0; font-size:15px; font-weight:510; white-space:nowrap }
 nav a { position:relative; display:grid; align-items:center; height:100% }
 nav a[aria-current],nav a:hover,footer a:hover,.version a:hover,.sums:hover { color:var(--gold) }
 nav a[aria-current]::after { content:''; position:absolute; left:0; right:0; height:2px; bottom:-1px; background:var(--gold) }
@@ -116,6 +116,16 @@ h1 em {
 .section h2,.download h2 { font-size:clamp(36px,3.3vw,52px); font-weight:580; letter-spacing:-.045em; line-height:1.13; margin:16px 0 22px }
 .section p,.section dd,.download p { color:var(--secondary); text-wrap:pretty }
 .section .intro { max-width:785px; font-size:18px; line-height:1.7 }
+.news { border-bottom:1px solid var(--line) }
+.news-heading,.news-links { display:flex; flex-wrap:wrap; align-items:baseline }
+.news-heading { justify-content:space-between; margin:16px 0 34px; gap:16px 32px }
+.news-heading h2,.news-links .text-link,.changes h3 { margin:0 }
+.news-heading span,.changes svg { color:var(--gold) }
+.news-links { gap:10px 26px }
+.changes { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:28px 6% }
+.changes li { display:flex; gap:18px; border-top:1px solid var(--line); padding-top:24px }
+.changes svg { width:26px; height:26px; stroke-width:1.6; margin-top:1px }
+.changes p { margin-top:8px; max-width:55ch }
 .lms { border-bottom:1px solid var(--line); align-items:center }
 .lms .precaution { margin-bottom:20px }
 .lms .precaution strong { color:var(--gold) }
@@ -187,12 +197,11 @@ html:has(dialog[open]) { overflow:hidden }
   .capabilities h2 { font-size:17px }
   .capabilities p { font-size:14px }
   .capabilities svg { width:33px; height:33px }
-  nav { margin:0 }
   .cols { gap:6% }
 }
 @media (max-width: 1070px) {
   .bar { gap:18px }
-  nav { gap:16px; font-size:14px; white-space:nowrap }
+  nav { gap:12px; font-size:14px }
   .repo .out { display:none }
 }
 @media (max-width: 930px) {
@@ -200,7 +209,7 @@ html:has(dialog[open]) { overflow:hidden }
   .bar { gap:20px }
   .brand { font-size:19px; gap:9px }
   .brand img { width:35px }
-  nav { gap:14px; font-size:14px; white-space:nowrap }
+  nav { gap:11px; font-size:13px }
   .repo { padding:9px 12px; gap:7px }
   .hero-inner { min-height:500px; padding:58px 0 78px }
   .hero::before { height:40%;opacity:.65 }
@@ -262,6 +271,13 @@ html:has(dialog[open]) { overflow:hidden }
   h3 { font-size:21px; margin:18px 0 10px }
   .warning { font-size:14px; gap:12px; padding:16px; margin:24px 0 30px }
   .section h2,.download h2 { font-size:clamp(32px,7vw,40px) }
+  .news-heading { margin-bottom:24px }
+  .news-links { column-gap:20px }
+  .news-links .text-link,.changes p { font-size:15px }
+  .changes { grid-template-columns:1fr; gap:20px }
+  .changes li { padding-top:20px; gap:13px }
+  .changes svg { width:22px; height:22px }
+  .changes h3 { font-size:19px }
   dl>div { padding:16px 0; font-size:15px; grid-template-columns:31% 1fr; gap:16px }
   summary { font-size:17px }
   .download .wrap,footer { align-items:flex-start; flex-direction:column }

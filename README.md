@@ -4,7 +4,7 @@
 
 <a href="https://github.com/cache51/route-player-usb/releases/download/v0.6.0/Route-Player-0.6.0.apk"><img src="docs/assets/download-apk.svg" width="224" height="56" alt="Download APK"></a>
 
-[Stable release 0.6.0](https://github.com/cache51/route-player-usb/releases/tag/v0.6.0) · Android 8.0+ · 5.9 MB
+[Stable release 0.6.0](https://github.com/cache51/route-player-usb/releases/tag/v0.6.0) · Android 8.0+ · 5.9 MB · [Changelog](CHANGELOG.md)
 
 **One APK supports both Roon and Lyrion Music Server (LMS).** [Set up Roon](#set-up-roon-playback) · [Set up LMS](LMS.md) · [Background playback](#background-playback)
 
