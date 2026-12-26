@@ -1,8 +1,8 @@
 # Route Player USB with Lyrion Music Server
 
-Version **0.6.0** connects to Lyrion Music Server (formerly Logitech Media Server) over [SlimProto](https://lyrion.org/reference/slimproto-protocol/). Choose music in LMS or an LMS controller. The Android app acts as the player. No Roon account, Roon Server or root access is required.
+Version **0.7.0** connects to Lyrion Music Server (formerly Logitech Media Server) over [SlimProto](https://lyrion.org/reference/slimproto-protocol/). Choose music in LMS or an LMS controller. The Android app acts as the player. No Roon account, Roon Server or root access is required.
 
-Install the [0.6.0 APK](https://github.com/cache51/route-player-usb/releases/download/v0.6.0/Route-Player-0.6.0.apk) on Android 8 or newer, or [build this revision from source](README.md#build-from-source). The 0.6.0 release includes both Roon and LMS. It uses the same application ID and development signing certificate as the project's 0.5.1 APK.
+Install the [0.7.0 APK](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0.apk) on Android 8 or newer, or [build this revision from source](README.md#build-from-source). The 0.7.0 release includes both Roon and LMS. It uses the same application ID and development signing certificate as the project's 0.5.1 APK.
 
 ## Connect a player
 
@@ -24,7 +24,7 @@ If the player is missing, check the IP, guest Wi-Fi isolation and access to the 
 
 ## What the output labels mean
 
-- **USB** uses the app's USB driver. For a bit comparison, disable ReplayGain, processing, crossfade and resampling on the server. [Compare the source with the completed USB transfers](README.md#run-your-own-full-track-comparison). A rate display alone cannot establish a sample match.
+- **USB** uses the app's USB driver. [Parametric EQ](EQ.md) works on this output. For a bit comparison, keep Route Player EQ off for the entire track and disable ReplayGain, processing, crossfade and resampling on the server. [Compare the source with the completed USB transfers](README.md#run-your-own-full-track-comparison). A rate display alone cannot establish a sample match.
 - **SHARED** uses Android media output. Android can change the volume or resample. On an LG V35, G7 or V60, try this mode with the headphone jack. The app has no LG-specific Quad DAC controls. These phones and their analog outputs have not been tested.
 - **DIRECT** is the existing guarded Walkman wired route. It was not exercised in this LMS test.
 

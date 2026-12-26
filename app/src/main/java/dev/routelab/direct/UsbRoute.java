@@ -210,7 +210,7 @@ final class UsbRoute implements Closeable {
             event("CLAIM audio="+controlId+","+streamId+" descriptorBytes="+raw.length);
             out.write(1);out.flush();
             // Worker holds the other end until it drains/cancels the URBs.
-            socket.getInputStream().read();
+            EqSession.serve(context,socket,in,out);
         }finally{
             try {
                 if(stream)link.releaseInterface(as);

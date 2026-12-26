@@ -123,7 +123,7 @@ final class SlimClient implements Runnable, Closeable {
             control.setSoTimeout(120000);
             writer=new DataOutputStream(new BufferedOutputStream(control.getOutputStream()));
             DataInputStream reader=new DataInputStream(new BufferedInputStream(control.getInputStream()));
-            String cap="Model=squeezelite,ModelName="+(zoneName.equals("Route Player USB")?zoneName:"Route Player")+",MaxSampleRate=192000,HasDigitalOut=1,Firmware=0.6,pcm,flc";
+            String cap="Model=squeezelite,ModelName="+(zoneName.equals("Route Player USB")?zoneName:"Route Player")+",MaxSampleRate=192000,HasDigitalOut=1,Firmware=0.7,pcm,flc";
             send("HELO",ByteBuffer.allocate(36+cap.length()).put((byte)12).put((byte)0).put(id)
                     .put(new byte[28]).put(cap.getBytes(US_ASCII)).array());
             name();
@@ -404,7 +404,7 @@ final class SlimClient implements Runnable, Closeable {
                             }
                             case "TIME" -> {elapsed=(int)(Long.parseLong(parts[1])*1000/rate);host.event(result);}
                             case "HOLD","RESUMED" -> {host.trace(result);host.event(result);}
-                            case "SHA256","USBPROOF","UACTRACE","UACCLOCK","UACRATE","UACFAULT","UACFEEDBACK","UACTIMING","UACPROGRESS" -> host.event(result);
+                            case "SHA256","USBPROOF","USBDSP","UACTRACE","UACCLOCK","UACRATE","UACFAULT","UACFEEDBACK","UACTIMING","UACPROGRESS" -> host.event(result);
                             case "DONE" -> done=result;
                             case "ERROR" -> {failure=result.substring(6);host.trace(failure);}
                         }

@@ -1,5 +1,6 @@
 #pragma once
 #include "usb_pcm.hpp"
+#include "peq.hpp"
 #include <algorithm>
 #include <array>
 #include <limits>
@@ -228,6 +229,11 @@ static int playUsb(Input &s,uint64_t offset,int route){
     if(!slot || stopping)return error("No audio received.");
     UsbDevice usb;
     if(usb.configure(s.rate,s.bits))return 1;
+    peq::Engine eq;
+    if constexpr(std::is_same_v<UsbDevice,uac::Device>){
+        if(getenv("ROUTE_PLAYER_EQ") && !eq.start(usb.peer,s.rate))
+            return error("USB EQ settings unavailable.");
+    }
     const auto &profile=usb.p;
     const unsigned bytes=2*profile.slot,perRequest=profile.ticks/250;
     constexpr unsigned target=network?depth:baseDepth;
@@ -242,6 +248,7 @@ static int playUsb(Input &s,uint64_t offset,int route){
     unsigned warmupRejected=0,stable=0,underruns=0;
     int64_t peakGap=0,nextProgress=last+30000;
     auto queue=[&](Request &r,bool prime){
+        if(!prime && !held && !eq.update())return error("USB EQ connection lost.");
         r.prepare(profile,false);
         auto *urb=r.urb();
         r.sequence=queued;
@@ -253,7 +260,7 @@ static int playUsb(Input &s,uint64_t offset,int route){
             if(!prime && !held){
                 while(slot && used<frames){
                     size_t n=std::min<size_t>(frames-used,slot->frames-cursor);
-                    pack(dst+used*bytes,slot->data+cursor*s.frameBytes(),n,s.bits,profile.slot);
+                    eq.write(dst+used*bytes,slot->data+cursor*s.frameBytes(),n,s.bits,profile);
                     used+=n;cursor+=n;r.samples+=n;sent+=n;
                     if(cursor==slot->frames){
                         pipeline.confirm();
@@ -396,7 +403,8 @@ static int playUsb(Input &s,uint64_t offset,int route){
     printf("UACTIMING maxGapMs=%lld depthMs=%u ignoredBeforeAudio=%u rejectedDuringAudio=%u targetMs=%u\n",
         (long long)peakGap,depthMs,warmupRejected,clock.rejected-warmupRejected,1000*target*perRequest/profile.ticks);
     payload.finish();
-    printf("USBPROOF %u %llu %llu %u %u %s\n",actual,(unsigned long long)retired,
+    if(eq.processed)printf("UACPROGRESS peqClippedSamples=%llu\n",(unsigned long long)eq.clipped);
+    printf("%s %u %llu %llu %u %u %s\n",eq.processed?"USBDSP":"USBPROOF",actual,(unsigned long long)retired,
         (unsigned long long)completed*perRequest,clock.reports,clock.rejected,
         picosha2::get_hash_hex_string(payload).c_str());
     pipeline.report(sent,uint32_t(retired),underruns);

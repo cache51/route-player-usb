@@ -6,3 +6,6 @@ gradlew.bat text eol=crlf
 *.flac binary
 *.jar binary
 native/vendor/*.h -text
+# models.tsv indexes the exact byte offsets in this file on every platform.
+app/src/main/assets/autoeq/presets.txt -text
+app/src/main/assets/autoeq/models.tsv text eol=lf

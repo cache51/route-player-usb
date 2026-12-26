@@ -1,5 +1,22 @@
 # Route Player USB changelog
 
+## 0.7.0
+
+Released December 26, 2026 (UTC) · [GitHub release and APK](https://github.com/cache51/route-player-usb/releases/tag/v0.7.0) · [Compare with 0.6.0](https://github.com/cache51/route-player-usb/compare/v0.6.0...v0.7.0)
+
+### Added
+
+- Optional [parametric EQ](EQ.md) for USB Direct playback from Roon, LMS and local files. New installs start with EQ off.
+- Simple mode for bass, voices, treble and overall tone. Advanced mode adds peak and shelf filters, per-channel controls, a draggable curve, preamp, automatic headroom and tilt with three ranges. The editor has no fixed band count.
+- [GraphWorks text import](EQ.md#import-graphworks-text) with preview and validation, Equalizer APO text export, named presets, A/B comparison, undo and redo.
+- An offline library of 6,033 AutoEq profiles with optional online updates. Save a personal tuning and restore its original baseline. Shortcuts cover the Dan Clark Audio E3 and all four InEar ProPhile 8 switch combinations.
+
+### Playback and verification
+
+- Turning EQ off bypasses all local processing. The USB verifier rejects tracks processed by EQ, even if you turn it off before the end. Restart playback with EQ off for a bit-perfect check.
+- [M18i hardware results](VERIFICATION.md) cover full 16-bit, 48 kHz Roon plays on a Galaxy Z Fold7 and Sony NW-WM1ZM2 with 0.7.0-beta1. Both bypassed tracks matched at the USB host. Both EQ plays matched their expected processed output with zero clipped samples. The stable APK uses the same native libraries.
+- Build 22 updates 0.6.0 and 0.7.0-beta1 in place with the same development signing certificate. A previous EQ power setting can carry over. Lower the physical DAC volume before changing presets or switching to bypass.
+
 ## 0.6.0
 
 Released December 26, 2026 (UTC) · [GitHub release and APK](https://github.com/cache51/route-player-usb/releases/tag/v0.6.0) · [Compare with 0.5.1](https://github.com/cache51/route-player-usb/compare/v0.5.1...v0.6.0)

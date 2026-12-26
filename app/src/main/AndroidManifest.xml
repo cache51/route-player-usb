@@ -15,6 +15,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".EqActivity" android:exported="false"/>
         <service android:name=".Playback" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
     </application>
 </manifest>

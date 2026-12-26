@@ -96,10 +96,13 @@ public final class Playback extends Service {
             String socket=usb.port();
             if(socket==null)throw new IOException("USB detached");
             builder.environment().put("ROUTE_PLAYER_PORT",socket);
+            // Never process USB authorization checks or rate-test fixtures.
+            if("stream".equals(builder.command().get(1)) || cache.getAbsolutePath().equals(builder.command().get(2)))
+                builder.environment().put("ROUTE_PLAYER_EQ","1");
         }
     }
     private void recordUsb(String line) {
-        if(line.startsWith("USBPROOF "))usbRecord=line;
+        if(line.startsWith("USBPROOF ") || line.startsWith("USBDSP "))usbRecord=line;
         if(line.startsWith("UACTRACE ")){
             nominalClock=line.contains(" sync=2 ") || line.contains(" sync=3 ");
             fixedUsbRate=line.contains(" rateMode=fixed");
@@ -115,6 +118,8 @@ public final class Playback extends Service {
     private String usbInfo(){
         if(wiredId!=UsbRoute.ID || usbRecord.isEmpty())return "";
         String[] a=usbRecord.split(" ");
+        if(a.length==7 && a[0].equals("USBDSP"))
+            return "EQ used during this track · Processed USB output\n"+a[1]+" Hz · "+a[3]+" packets\nPayload SHA-256\n"+a[6]+"\n\n";
         return a.length!=7?"":(fixedUsbRate?"Fixed USB rate ":"USB clock ")+a[1]+" Hz · "+a[3]+" packets\n"+sampleFormat+" payload SHA-256\n"+a[6]+"\n\n";
     }
     boolean opened() { return direct || shared; }

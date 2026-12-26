@@ -79,6 +79,12 @@ public final class PlayerActivity extends Activity {
         brand.setLetterSpacing(.14f);
         brand.setGravity(Gravity.CENTER_VERTICAL);
         expand(brand);
+        TextView eq=label(header,"EQ",14,GOLD,true);
+        button(eq,0xff312a20,12);
+        eq.setMinWidth(dp(46));eq.setMinHeight(dp(42));
+        eq.setContentDescription("Parametric EQ");
+        eq.setOnClickListener(v->startActivity(new Intent(this,EqActivity.class)));
+        gap(header,4);
         TextView info=label(header,"Signal path",14,GOLD,true);
         button(info,BG,16);
         info.setPadding(dp(8),0,dp(8),0);
@@ -295,7 +301,8 @@ public final class PlayerActivity extends Activity {
         else if(setup && network)caption="Zone setup only · Connect your USB DAC";
         else if(setup)caption=p.message.isEmpty()?"Cancel setup and try again":p.message;
         else if(network && p.receiver.waitingForFocus())caption="Paused · Waiting for audio focus";
-        else if(p.usbLive() && !p.networkPaused)caption="USB Direct   ·   "+Playback.khz(p.outputRate)+" kHz   ·   "+p.sampleFormat;
+        else if(p.usbLive() && !p.networkPaused)caption="USB Direct   ·   "+Playback.khz(p.outputRate)+" kHz   ·   "+p.sampleFormat+
+                (EqSession.prefs(this).getBoolean("enabled",false)?"   ·   EQ":"");
         else if(p.networkPaused)caption="Paused in "+service;
         else if(p.direct)caption="Direct   ·   "+Playback.khz(p.outputRate)+" kHz   ·   PCM"+p.containerBits;
         else if(p.shared)caption="Shared input   ·   "+Playback.khz(p.outputRate)+" kHz   ·   "+p.sampleFormat;
@@ -334,7 +341,9 @@ public final class PlayerActivity extends Activity {
                 p.shared?"Android shared input   ·   "+p.sampleFormat+"   ·   "+Playback.khz(p.outputRate)+" kHz":"No active output";
         String detail=p.usb.armed?"Direct USB audio · stereo PCM · fixed gain. The payload checksum covers source frames from completed USB transfers. It cannot measure internal DAC processing.":Playback.SONY?"Direct output requires wired headphones and the source rate. 24-bit audio uses a 32-bit container. Android routing cannot verify Sony’s DSP.":
                 "AAudio follows your Android media output. The rate shown is the app’s input to Android. The system, Bluetooth codec or device may resample or process audio. Wide PCM can use float32, which may round 32-bit samples. No bit-perfect claim.";
-        notice("Signal path",p.item.name+"\n"+route+"\n\n"+(p.receiver==null?"":p.serverType().title+" · "+p.server()+"\nSlimProto · unencrypted LAN\n\n")+p.proof+detail+"\n\nLast complete silent test\n"+last
+        String eq=p.usb.armed?(EqSession.prefs(this).getBoolean("enabled",false)?
+                "USB music · Parametric EQ enabled · DSP changes samples":"USB music · EQ bypass · Original PCM path"):"EQ applies to USB Direct only";
+        notice("Signal path",p.item.name+"\n"+route+"\n"+eq+"\n\n"+(p.receiver==null?"":p.serverType().title+" · "+p.server()+"\nSlimProto · unencrypted LAN\n\n")+p.proof+detail+"\n\nLast complete silent test\n"+last
                 +"\n\nRoute Player "+BuildConfig.VERSION_NAME+"   ·   "+Build.MODEL+"   ·   Android "+Build.VERSION.RELEASE);
     }
     private void notice(String heading,String text){

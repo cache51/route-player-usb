@@ -2,11 +2,11 @@
 
 # Route Player USB · Roon playback on Android
 
-<a href="https://github.com/cache51/route-player-usb/releases/download/v0.6.0/Route-Player-0.6.0.apk"><img src="docs/assets/download-apk.svg" width="224" height="56" alt="Download APK"></a>
+<a href="https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0.apk"><img src="docs/assets/download-apk.svg" width="224" height="56" alt="Download APK"></a>
 
-[Stable release 0.6.0](https://github.com/cache51/route-player-usb/releases/tag/v0.6.0) · Android 8.0+ · 5.9 MB · [Changelog](CHANGELOG.md)
+[Stable release 0.7.0](https://github.com/cache51/route-player-usb/releases/tag/v0.7.0) · Android 8.0+ · 6.5 MB · [Changelog](CHANGELOG.md)
 
-**One APK supports both Roon and Lyrion Music Server (LMS).** [Set up Roon](#set-up-roon-playback) · [Set up LMS](LMS.md) · [Background playback](#background-playback)
+**One APK supports both Roon and Lyrion Music Server (LMS).** [Set up Roon](#set-up-roon-playback) · [Set up LMS](LMS.md) · [Tune your headphones](EQ.md) · [Background playback](#background-playback)
 
 **Use an Android phone or a Sony Walkman as a Roon zone for an external USB DAC.** Route Player receives audio from Roon Server over your local network. Its built-in USB audio driver sends integer PCM directly to a supported DAC, bypassing the Android mixer without root.
 
@@ -16,7 +16,7 @@
 > **USB Direct can send full-level audio.** Disconnect headphones, speakers and downstream amplifiers during setup and verification. Before listening, stop playback and turn down your DAC or amplifier using its physical volume control. Android volume keys and Roon's slider cannot be relied on to reduce the level.
 
 > [!IMPORTANT]
-> **New in 0.6.0** — Choose Roon or LMS in the server dialog. USB Direct keeps playing through ordinary notification sounds by default. Samsung phones also get improved playback when switching apps.
+> **New in 0.7.0** · [Parametric EQ](EQ.md) for USB Direct with Simple and Advanced modes, 6,033 offline AutoEq profiles and GraphWorks text import. **Keep EQ off for bit-perfect playback.** Turning it off can raise the volume. Lower the physical DAC level first.
 
 ## Watch the 30-second demo
 
@@ -38,6 +38,23 @@ https://github.com/user-attachments/assets/7dcd33d5-78df-4988-b1cc-99ff0afc2ba8
 
 These screens show the 0.6.0 APK on an Android emulator. The right-hand screen shows the local USB check with the server field left blank. The USB meter only turns green during playback with the DAC attached. Tap any screenshot to enlarge it.
 
+## Parametric EQ
+
+<p>
+  <img src="docs/screenshots/EQ-phone.png" width="30%" alt="Simple EQ controls with the E3 preset">
+  <img src="docs/screenshots/EQ-channels.png" width="30%" alt="Advanced EQ with a left-channel peak selected">
+  <img src="docs/screenshots/EQ-library.png" width="30%" alt="AutoEq search with four InEar ProPhile 8 options">
+</p>
+
+1. Tap **EQ** beside **Signal path**. New installations start with EQ bypassed. You can preview a curve and save a preset while bypassed.
+2. Choose **AutoEq** to search 6,033 offline profiles or **Presets** for the Dan Clark Audio E3 and all four InEar ProPhile 8 switch combinations. Use **Import** for GraphWorks Equalizer APO text.
+3. Use **Simple** to adjust bass, voices, treble and overall tone. **Advanced** adds independent channel controls, tilt, preamp, automatic headroom and parametric filters with no fixed band count. Active capacity depends on the device and sample rate.
+4. Tap **Save** to name a tuning. Retrieve it in **My presets**. **Restore baseline** brings back your original AutoEq profile. Reduce the DAC volume before switching EQ on or off.
+
+EQ applies to USB Direct music from Roon, LMS and local files. The Android shared and internal Walkman paths are unchanged. Roon’s Signal Path cannot show downstream EQ applied by Route Player. The screenshots above show the 0.7.0 beta editor on an Android emulator.
+
+[EQ guide and import formats](EQ.md) · [M18i test results](VERIFICATION.md)
+
 ## How it works
 
 ```text
@@ -47,6 +64,7 @@ Roon Remote ── controls ──▶ Roon Server
                                 ▼
                     Route Player on Android
                      decode → integer PCM
+                       optional USB EQ
                                 │
                        USB Direct / UAC1 or UAC2
                                 ▼
@@ -59,13 +77,13 @@ This is an independent, experimental software endpoint. Roon does not officially
 
 ## Compatibility
 
-| Component | Support in 0.6.0 |
+| Component | Support in 0.7.0 |
 | --- | --- |
 | Android host | Android 8.0 or newer, with [USB host mode](https://developer.android.com/develop/connectivity/usb/host) for USB Direct. Both the OS and hardware must allow access to the DAC. |
 | Devices used for playback | Samsung Galaxy Z Fold7 (`SM-F966U1`) and Sony Walkman `NW-WM1ZM2`. Other Android hosts are unverified. |
 | External DAC | USB Audio Class 1 or 2 stereo PCM outputs on full-speed or high-speed USB. Route Player reads the active configuration and chooses a compatible audio interface without a vendor or product allowlist. |
 | Roon stream | Stereo FLAC or integer PCM. The endpoint advertises up to 192 kHz. Roon Server may convert unsupported sources. |
-| USB format | Stereo, signed little-endian PCM in 16-, packed 24- or 32-bit containers, fixed gain. Narrower samples are left-aligned with zero-filled low bits. |
+| USB format | Stereo, signed little-endian PCM in 16-, packed 24- or 32-bit containers. Gain stays fixed with EQ off. Narrower samples are left-aligned with zero-filled low bits. |
 | Local files | Stereo FLAC at 16 or 24 bits and integer PCM WAV at 16, 24 or 32 bits. |
 | PCM rates accepted by the renderer | 44.1, 48, 88.2, 96, 176.4, 192, 352.8 and 384 kHz, subject to the DAC and input path. The last two are intended for local playback. |
 | Outside the current scope | Native DSD, DoP, MQA decoding, multichannel playback, vendor-specific streaming, implicit feedback, USB Audio 3 and high-bandwidth endpoints requiring multiple transactions per microframe. |
@@ -84,7 +102,7 @@ The parser tests use USB descriptors captured on Android. A matching profile sho
 
 The two devices sharing an ID use different settings. Route Player checks the format, terminal, endpoint directions, capacity and synchronization mode for each setting. Asynchronous outputs require explicit feedback. Adaptive and synchronous outputs use the nominal sample cadence. A UAC2 clock must expose a readable source, either directly or through one selector. A fixed-rate UAC1 output without a frequency control uses its single advertised rate. In that case the log records `rateMode=fixed` and the rate is inferred from the descriptor.
 
-The driver selects the widest supported precision that fits the track. If the DAC cannot accept the rate or all source bits, playback stops. There is no automatic resampling, loss of precision or fallback to the Android mixer while USB Direct is armed.
+The driver selects the widest supported precision that fits the track. If the DAC cannot accept the rate or all source bits, playback stops. With EQ off, there is no automatic resampling, loss of precision or fallback to the Android mixer while USB Direct is armed.
 
 You can look up the DAC's vendor and product IDs in the USB hardware information on a computer. On Linux, use `lsusb`. On macOS, open **System Information → USB**. Product names alone can be ambiguous.
 
@@ -96,11 +114,11 @@ Choose **USB Direct → LMS** for an external DAC or **Roon / LMS → LMS** for 
 
 ### 1. Install the app
 
-1. Download [Route-Player-0.6.0.apk](https://github.com/cache51/route-player-usb/releases/download/v0.6.0/Route-Player-0.6.0.apk) from the GitHub release or [build it from source](#build-from-source). The release includes [SHA-256 checksums](https://github.com/cache51/route-player-usb/releases/download/v0.6.0/SHA256SUMS). The application ID is `dev.routelab.direct`.
+1. Download [Route-Player-0.7.0.apk](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0.apk) from the GitHub release or [build it from source](#build-from-source). The release includes [SHA-256 checksums](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/SHA256SUMS). The application ID is `dev.routelab.direct`.
 2. Open the APK on Android and follow the installation prompt. If you enable installation from this file source, you can turn that permission off after installation.
 3. Launch **Route Player**. Seeing **Silent reference** and 44.1 kHz initially is normal. The initial selection contains four seconds of silence.
 
-The 0.6.0 APK uses the same development signing certificate as the project's 0.5.1 and 0.6.0 beta releases. Install it over the previous version to keep your saved settings. A build signed with a different key cannot update the installed app in place. Back up any local test logs before changing installations. No computer or ADB connection is needed for listening.
+The 0.7.0 APK (build 22) uses the same development signing certificate as 0.6.0 and 0.7.0-beta1. Install it over the previous version to keep your saved settings. A build signed with a different key cannot update the installed app in place. Back up any local test logs before changing installations. No computer or ADB connection is needed for listening.
 
 ### 2. Prepare Roon Server
 
@@ -138,6 +156,7 @@ For a sample-for-sample comparison, use these settings on the selected USB zone.
 
 | Setting | Value |
 | --- | --- |
+| Route Player USB equalizer | Off for the entire track |
 | Volume control | Fixed volume |
 | Volume leveling | Off |
 | Crossfade | 0 seconds |
@@ -173,9 +192,11 @@ Roon's Signal Path describes what the server sends. A DAC's display can confirm 
 
 The driver checks each USB output packet's completion status and actual byte count. It computes one SHA-256 digest for the decoded stream and a second for the music bytes in completed USB buffers. Startup silence and final packet padding are excluded. The verifier compares both representations with independent FLAC and FFmpeg decodes of your original file.
 
+**Full-track results for the 0.7.0 EQ release** · On the Galaxy Z Fold7 and Sony NW-WM1ZM2 with the Questyle M18i, all 1,440,000 stereo frames of a 16-bit, 48 kHz FLAC matched with EQ off. With EQ on, each processed stream matched its expected filter output with zero clipped samples. The hardware tests used 0.7.0-beta1. The native libraries in stable 0.7.0 are byte-identical. [Read the method and SHA-256 results](VERIFICATION.md).
+
 **Full-track result in 0.5.1** — On the Galaxy Z Fold7 and Questyle M18i, the original 16-bit, 48 kHz stereo FLAC matched the decoded audio. The M18i used 32-bit slots, so the independent reference placed the source bits in the high 16 bits and zero-filled the low 16. The reference and the completed USB audio bytes had the same SHA-256 digest, `595e366d5e0e84e4b74c3d67b4ad9ed7f48aa391a6e4a2688dbaeaac93746b42`. All 11 checks passed. The MP4 uses an AAC soundtrack made from the source music. The comparison used the original FLAC.
 
-**Earlier playback checks** — USB playback was reported working on both the Samsung and the Walkman before 0.5.0. On the Samsung, a 44.1 kHz, 16-bit excerpt matched for all 519,204 stereo frames (11.773 seconds), including 4,153,632 bytes of USB PCM32. A separate 24-bit/96 kHz stream confirmed rate switching. The excerpt establishes a match only for that section. A full-track checksum on the Walkman remains unconfirmed.
+**Earlier playback checks** — USB playback was reported working on both the Samsung and the Walkman before 0.5.0. On the Samsung, a 44.1 kHz, 16-bit excerpt matched for all 519,204 stereo frames (11.773 seconds), including 4,153,632 bytes of USB PCM32. A separate 24-bit/96 kHz stream confirmed rate switching. The excerpt establishes a match only for that section.
 
 **Where the evidence ends** — USB completion is a host-side observation. It cannot verify the DAC's internal processing, its analog output or Sony's S-Master HX signal path. This project does not use a USB protocol analyzer or digital loopback.
 
@@ -184,7 +205,7 @@ The driver checks each USB output packet's completion status and actual byte cou
 Use a local, non-silent stereo FLAC with a valid STREAMINFO MD5 and a known frame count. You need the exact same file on the verification computer and in Roon or LMS. A streaming-service edition with the same title may have different samples.
 
 1. Use the verifier from the same source revision as your app. Install Python 3.9+, `flac`, `metaflac`, `ffmpeg` and Android platform-tools (`adb`).
-2. Select the USB zone. Play **one track from 0:00 to the end**, without seeking, pausing, changing DSP or starting another track. Use a queue you can change. Wait for **Stream complete**.
+2. Select the USB zone. Confirm **USB Direct · EQ bypassed** before starting. Any active EQ during a play disqualifies it, including a flat EQ. Play **one track from 0:00 to the end**, without seeking, pausing, changing DSP or starting another track. Use a queue you can change. Wait for **Stream complete**.
 3. Unplug the DAC and reconnect the Android device to the computer. Unlock the device and authorize USB debugging on a trusted computer for log retrieval. Run `adb devices -l` to confirm the connection.
 4. In the repository root run the following command for the Samsung or Walkman models listed above.
 
@@ -222,16 +243,18 @@ Look for **PASS — full track matched** or `"wholeTrackVerified": true`. The ve
 | USB zone missing in Roon | Enter the correct Roon Server IPv4 address in **USB Direct**. Confirm Squeezebox Support, then look under **Settings → Audio** before checking the zone picker. Enable the device once. |
 | Zone visible but playback never begins | Check the phone for the USB permission prompt or an error in the silence check. Confirm the USB zone has Fixed volume. |
 | Stuck waiting for a DAC | Check USB audio mode, USB host support, a data-capable cable and adequate DAC power. Close other apps that may hold the device. |
-| Descriptor mismatch or clock rejected | Check the version under **Signal path**. Upgrade from 0.4.1. If 0.6.0 rejects a format, try a stereo PCM file at a rate the DAC supports. Record the model and USB identifiers before filing an issue. |
+| Descriptor mismatch or clock rejected | Check the version under **Signal path**. Upgrade from 0.4.1. If 0.7.0 rejects a format, try a stereo PCM file at a rate the DAC supports. Record the model and USB identifiers before filing an issue. |
 | Meter says SHARED or DIRECT | Stop the current zone and start **USB Direct**. Select the Squeezebox USB zone in Roon and look for **USB** on the meter. |
 | USB playback stops | If the DAC was unplugged, arm USB again and wait for the silent check. If another app took audio focus, pause that app and press Play in your controller. See [background playback](#background-playback). |
-| Checksum fails | Check for resampling, DSP, volume leveling, a different master, a seek, a partial play or a second track in the log. A rate match by itself is insufficient. |
+| Checksum fails | Confirm EQ was off for the whole play. Check for resampling, DSP, volume leveling, a different master, a seek, a partial play or a second track in the log. A rate match by itself is insufficient. |
 
 ## Privacy and network use
 
 The APK button above downloads directly from GitHub. GitHub reports a raw download count that can include repeats. On the [website](https://cache51.github.io/route-player-usb/?from=readme#download), **Download & count once** is optional. That choice uses a separate service to deliver the GitHub release. After checking the APK size and SHA-256, the browser sends a one-use transfer receipt and the source label from the link. The service keeps totals by version and source. Receipts expire after 15 minutes and are deleted on use or during later cleanup. Hosting providers may process network metadata.
 
 The browser stores a local marker for each counted version. Separate profiles or cleared storage can result in extra counts. These are estimates of verified browser transfers, not people or installations. Use **Exclude this browser** on the website to skip counting. The Android app does not contact the counter.
+
+AutoEq search works locally. Opening the catalog can refresh its recommendation list from GitHub once a day. Selecting a profile can request that model’s filter file. A manual refresh can also trigger requests. GitHub receives the requested paths. Search text, custom presets and saved names stay on the device. [Offline use and backups](EQ.md#browse-autoeq-and-keep-your-own-settings).
 
 Use a trusted LAN. SlimProto control and the HTTP audio stream are unencrypted. The app connects to the chosen server on TCP port 3483 and a stream port provided by that server. It saves the last server address and a random local player identity for each zone type. It needs no Roon account credentials, microphone, root privileges or broad storage access.
 
@@ -253,6 +276,8 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 17) # macOS
 
 The APK is written to `app/build/outputs/apk/release/app-release.apk`. It includes arm64-v8a, armeabi-v7a, x86 and x86_64. The release build is non-debuggable and uses the developer's local SDK debug keystore for sideloading. No signing keys are in this repository. Use your own managed signing configuration for production distribution.
 
+The offline catalog is checked in. Building the app requires no AutoEq download. To regenerate it, check out the [recorded AutoEq revision](app/src/main/assets/autoeq/SOURCE.txt) and run `python3 tools/bundle_autoeq.py /path/to/AutoEq`. Review the resulting assets and run the host tests before packaging.
+
 ### Run the host tests
 
 Use a C++17 compiler, zlib development headers, a JDK 17 toolchain, Python 3.9+, FLAC tools and FFmpeg.
@@ -261,7 +286,7 @@ Use a C++17 compiler, zlib development headers, a JDK 17 toolchain, Python 3.9+,
 python3 -m unittest discover -s tests -v
 ```
 
-Tests cover decoding and seeking, HTTP framing, stream conversion, three captured DAC profiles, synthetic USB Audio 1 settings, clock feedback, PCM widths and packet boundaries and negative controls for the verifier. The verification tests use synthetic protocol events. They do not play audio or prove hardware compatibility.
+Tests cover EQ processing and integer bypass, preset import and persistence, decoding and seeking, HTTP framing, stream conversion, three captured DAC profiles, synthetic USB Audio 1 settings, clock feedback, PCM widths and packet boundaries and negative controls for the verifier. The verification tests use synthetic protocol events. They do not play audio or prove hardware compatibility.
 
 ## Driver implementation
 
@@ -270,10 +295,11 @@ Tests cover decoding and seeking, HTTP framing, stream conversion, three capture
 - [Descriptor selection](native/usb_profile.hpp) — matches stereo PCM settings to their audio function and clock, excludes raw DSD and selects the output and feedback endpoints.
 - [PCM packing and packet timing](native/usb_pcm.hpp) — asynchronous feedback adjusts packet boundaries without interpolating sample values. The driver rejects an unsupported profile before streaming.
 - [Roon receiver](app/src/main/java/dev/routelab/direct/SlimClient.java) — handles SlimProto control, HTTP stream framing and fixed-gain checks.
+- [Parametric EQ](native/peq.hpp) and [preset handling](app/src/main/java/dev/routelab/direct/Peq.java) support USB Direct processing with a separate bypass path.
 - [Verification](tools/verify_usb.py) — compares recorded measurements with the independent reference and reports each check separately.
 
 When proposing another DAC profile, include sanitized descriptors, the DAC model, firmware version and clock behavior. Match the terminal, alternate setting, channel count, sample layout and feedback endpoint. A vendor/product ID alone cannot describe a safe route.
 
 ## License
 
-Original Route Player code and documentation are available under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for decoder, hashing, runtime and build-tool licenses. This independent project is unaffiliated with Roon, Sony and Samsung.
+Original Route Player code and documentation are available under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for AutoEq data, decoder, hashing, runtime and build-tool licenses. This independent project is unaffiliated with Roon, Sony and Samsung.

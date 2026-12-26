@@ -38,6 +38,8 @@ def capture(lines):
     events = events[start:]
     end = last("DONE ")
     events = events[:end+1]
+    if any(text.startswith("USBDSP ") for _, text in events):
+        raise ValueError("Parametric EQ processed this track. Turn EQ off and restart from the beginning.")
     if any(text.startswith(("UACFAULT", "ERROR ", "FAIL ", "STOP ", "SHARED ", "OPEN ", "HOLD ",
                             "ZONE Transport p", "ZONE Transport q", "ZONE Transport f", "ZONE Playback ",
                             "ZONE Stream IOException")) for _, text in events):

@@ -4,6 +4,7 @@ The [MIT license](LICENSE) covers original Route Player source and documentation
 
 | Component | Where it is used | License |
 | --- | --- | --- |
+| [AutoEq](https://github.com/jaakkopasanen/AutoEq/tree/7ae0f56d53074872b028649617a22bbb4232feb7/results) by Jaakko Pasanen and contributors | [Offline parametric profiles](app/src/main/assets/autoeq/) and [headphone shortcuts](app/src/main/assets/presets/). The catalog records measurement credits, including oratory1990 for E3 and crinacle for the four ProPhile 8 switch profiles. | [MIT](app/src/main/assets/autoeq/AutoEq-LICENSE.txt) |
 | [dr_flac](native/vendor/dr_flac.h) and [dr_wav](native/vendor/dr_wav.h) by David Reid | Integer audio decoding | MIT No Attribution (alternative 2 in each header) |
 | [PicoSHA2](native/vendor/picosha2.h) by okdshin | Streaming SHA-256 | [MIT](licenses/PicoSHA2.txt) |
 | [Gradle wrapper](gradle/wrapper/) and startup scripts | Development build tooling | [Apache 2.0](licenses/Apache-2.0.txt) |
