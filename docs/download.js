@@ -1,4 +1,4 @@
-import {releaseFor, filename, excluded, allowed, channel, sources, verifiedFile, reportOnce} from './transfer.js?v=060';
+import {releaseFor, filename, excluded, allowed, channel, sources, verifiedFile, reportOnce} from './transfer.js?v=070';
 
 const byId = id => document.getElementById(id);
 const dialog = byId('download-choice');

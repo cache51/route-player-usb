@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { channel, allowed, verifiedFile, reportOnce, release, previous, beta, releaseFor, filename, excluded } from '../docs/transfer.js';
+import { channel, allowed, verifiedFile, reportOnce, release, priorStable, previous, beta, releaseFor, filename, excluded } from '../docs/transfer.js';
 
 const url = 'https://cache51.github.io/route-player-usb/?from=';
 const profile = () => {
@@ -13,8 +13,9 @@ test('hero and footer both link to the same stable APK, even without JavaScript'
   const links = [...html.matchAll(/href="([^"]+\.apk)"/g)].map(match=>match[1]);
   assert.deepEqual(links.map(releaseFor),[release,release]);
   assert.equal(releaseFor(links[1].replace('cache51','other')),undefined);
-  assert.equal(releaseFor(links[1].replace('v0.6.0','v0.5.1')),undefined);
-  assert.equal(filename(release),'Route-Player-0.6.0.apk');
+  assert.equal(releaseFor(links[1].replace('v0.7.0','v0.5.1')),undefined);
+  assert.equal(releaseFor(links[1].replaceAll('0.7.0','0.6.0')),priorStable);
+  assert.equal(filename(release),'Route-Player-0.7.0.apk');
   assert.equal(filename(beta),'Route-Player-0.6.0-beta1.apk');
 });
 test('old and new counts stay separate for the same browser, including the legacy marker',async t=>{
@@ -35,7 +36,7 @@ test('old and new counts stay separate for the same browser, including the legac
   assert.equal(await reportOnce({...first,build:release,ticket:'repeat'}),false);
   assert.deepEqual(calls.map(([url,body])=>[new URL(url).pathname,body]),[
     ['/v1/0.5.1/complete','original|asr'],['/v1/0.6.0-beta1/complete','new|roonlabs'],
-    ['/v1/0.6.0/complete','stable|asr']
+    ['/v1/0.7.0/complete','stable|asr']
   ]);
   const excludedProfile=profile();
   excludedProfile.setItem(excluded,'yes');
@@ -106,7 +107,7 @@ test('failed and incomplete transfers fail closed, telemetry errors are nonfatal
 test('release bytes are verified before the browser can save them',{skip:!process.env.CHECK_APK},async t=>{
   const apk=readFileSync(process.env.CHECK_APK);
   t.mock.method(globalThis,'fetch',async url=>{
-    assert.equal(new URL(url).pathname,'/v1/0.6.0/file');
+    assert.equal(new URL(url).pathname,'/v1/0.7.0/file');
     return new Response(apk,{headers:{'X-Transfer':'test'}});
   });
   const received=await verifiedFile();
