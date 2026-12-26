@@ -185,6 +185,20 @@ public final class PlayerActivity extends Activity {
         body.addView(alerts,FILL,WRAP);
         gap(body,10);
         hint=label(body,"",12,GREY,false);
+        gap(body,14);
+        LinearLayout links=panel(body,true);
+        TextView updates=label(links,"Check for updates",13,GREY,true);
+        gap(links,8);
+        TextView support=label(links,"Buy me a coffee",13,GOLD,true);
+        for(TextView link:new TextView[]{updates,support}){
+            expand(link);
+            button(link,0xff1b1e21,13);
+            link.setMinHeight(dp(48));
+            link.setPadding(dp(5),dp(7),dp(5),dp(7));
+        }
+        updates.setOnClickListener(v->ProjectLinks.check(this));
+        support.setOnClickListener(v->ProjectLinks.support(this));
+        support.setContentDescription("Buy me a coffee, opens the project website");
         setContentView(scroller);
         bindService(new Intent(this,Playback.class),connection,BIND_AUTO_CREATE);
     }
