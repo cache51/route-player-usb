@@ -4,6 +4,12 @@
 
 Released December 26, 2026 (UTC) · [GitHub release and APK](https://github.com/cache51/route-player-usb/releases/tag/v0.7.0) · [Compare with 0.6.0](https://github.com/cache51/route-player-usb/compare/v0.6.0...v0.7.0)
 
+### APK refresh · r2
+
+- Added **Check for updates** and **Buy me a coffee** below the playback controls. Checks run only when requested, compare stable versions on GitHub and leave installation to the listener.
+- Both APKs report 0.7.0 (build 22). The [r2 APK](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0-r2.apk) uses the same signing certificate, native audio libraries and presets. The original file and checksum remain available. [Source for r2](https://github.com/cache51/route-player-usb/tree/63633bcd93c8e1076be89cdd8abd1c0663c0ae48).
+- The website and README link to optional one-time PayPal contributions and free Patreon membership.
+
 ### Added
 
 - Optional [parametric EQ](EQ.md) for USB Direct playback from Roon, LMS and local files. New installs start with EQ off.

@@ -2,9 +2,10 @@
 
 # Route Player USB · Roon playback on Android
 
-<a href="https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0.apk"><img src="docs/assets/download-apk.svg" width="224" height="56" alt="Download APK"></a>
+<a href="https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0-r2.apk"><img src="docs/assets/download-apk.svg" width="224" height="56" alt="Download APK"></a>
+<a href="https://paypal.me/NChan778"><img src="docs/assets/buy-me-a-coffee.svg" width="224" height="56" alt="Buy me a coffee"></a>
 
-[Stable release 0.7.0](https://github.com/cache51/route-player-usb/releases/tag/v0.7.0) · Android 8.0+ · 6.5 MB · [Changelog](CHANGELOG.md)
+[Stable release 0.7.0 · r2](https://github.com/cache51/route-player-usb/releases/tag/v0.7.0) · Android 8.0+ · 6.5 MB · [Changelog](CHANGELOG.md)
 
 **One APK supports both Roon and Lyrion Music Server (LMS).** [Set up Roon](#set-up-roon-playback) · [Set up LMS](LMS.md) · [Tune your headphones](EQ.md) · [Background playback](#background-playback)
 
@@ -17,6 +18,8 @@
 
 > [!IMPORTANT]
 > **New in 0.7.0** · [Parametric EQ](EQ.md) for USB Direct with Simple and Advanced modes, 6,033 offline AutoEq profiles and GraphWorks text import. **Keep EQ off for bit-perfect playback.** Turning it off can raise the volume. Lower the physical DAC level first.
+
+**Buy me a coffee** is an optional, one-time [PayPal contribution](https://paypal.me/NChan778). Choose any amount to help me test more USB DACs and maintain the app. Every feature stays free. You can also [join for free on Patreon](https://www.patreon.com/RoutePlayerUSB).
 
 ## Watch the 30-second demo
 
@@ -114,11 +117,15 @@ Choose **USB Direct → LMS** for an external DAC or **Roon / LMS → LMS** for 
 
 ### 1. Install the app
 
-1. Download [Route-Player-0.7.0.apk](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0.apk) from the GitHub release or [build it from source](#build-from-source). The release includes [SHA-256 checksums](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/SHA256SUMS). The application ID is `dev.routelab.direct`.
+1. Download [Route-Player-0.7.0-r2.apk](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0-r2.apk) from the GitHub release or [build it from source](#build-from-source). The release includes [SHA-256 checksums](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/SHA256SUMS-r2). The application ID is `dev.routelab.direct`.
 2. Open the APK on Android and follow the installation prompt. If you enable installation from this file source, you can turn that permission off after installation.
 3. Launch **Route Player**. Seeing **Silent reference** and 44.1 kHz initially is normal. The initial selection contains four seconds of silence.
 
 The 0.7.0 APK (build 22) uses the same development signing certificate as 0.6.0 and 0.7.0-beta1. Install it over the previous version to keep your saved settings. A build signed with a different key cannot update the installed app in place. Back up any local test logs before changing installations. No computer or ADB connection is needed for listening.
+
+**Already running 0.7.0?** Install the **r2** APK above once. Both builds report 0.7.0 (build 22). Scroll below the playback controls to see **Check for updates** and **Buy me a coffee**. The first button looks for a newer stable version on GitHub. The second opens the project’s support section in your browser. Neither is required to play music.
+
+[Source for the r2 APK](https://github.com/cache51/route-player-usb/tree/63633bcd93c8e1076be89cdd8abd1c0663c0ae48) · [Original 0.7.0 APK](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0.apk) · [Original checksums](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/SHA256SUMS)
 
 ### 2. Prepare Roon Server
 
@@ -253,6 +260,8 @@ Look for **PASS — full track matched** or `"wholeTrackVerified": true`. The ve
 The APK button above downloads directly from GitHub. GitHub reports a raw download count that can include repeats. On the [website](https://cache51.github.io/route-player-usb/?from=readme#download), **Download & count once** is optional. That choice uses a separate service to deliver the GitHub release. After checking the APK size and SHA-256, the browser sends a one-use transfer receipt and the source label from the link. The service keeps totals by version and source. Receipts expire after 15 minutes and are deleted on use or during later cleanup. Hosting providers may process network metadata.
 
 The browser stores a local marker for each counted version. Separate profiles or cleared storage can result in extra counts. These are estimates of verified browser transfers, not people or installations. Use **Exclude this browser** on the website to skip counting. The Android app does not contact the counter.
+
+**Check for updates** requests the latest public release metadata from GitHub only when tapped. It sends no playback data, device identifier or installed version. The comparison happens locally. There is no automatic download or installation. Both 0.7.0 APKs share one browser count per profile. The optional support link opens the website. PayPal and Patreon receive visits only if you choose their links.
 
 AutoEq search works locally. Opening the catalog can refresh its recommendation list from GitHub once a day. Selecting a profile can request that model’s filter file. A manual refresh can also trigger requests. GitHub receives the requested paths. Search text, custom presets and saved names stay on the device. [Offline use and backups](EQ.md#browse-autoeq-and-keep-your-own-settings).
 

@@ -2,7 +2,7 @@
 
 Version **0.7.0** connects to Lyrion Music Server (formerly Logitech Media Server) over [SlimProto](https://lyrion.org/reference/slimproto-protocol/). Choose music in LMS or an LMS controller. The Android app acts as the player. No Roon account, Roon Server or root access is required.
 
-Install the [0.7.0 APK](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0.apk) on Android 8 or newer, or [build this revision from source](README.md#build-from-source). The 0.7.0 release includes both Roon and LMS. It uses the same application ID and development signing certificate as the project's 0.5.1 APK.
+Install the [0.7.0 APK](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0-r2.apk) on Android 8 or newer, or [build this revision from source](README.md#build-from-source). The 0.7.0 release includes both Roon and LMS. It uses the same application ID and development signing certificate as the project's 0.5.1 APK.
 
 ## Connect a player
 

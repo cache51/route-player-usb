@@ -1,6 +1,12 @@
 // Pin the expected bytes independently of the counter. Keep GitHub as a fallback.
 export const release = {
   version: '0.7.0',
+  revision: '-r2',
+  bytes: 6463796,
+  sha256: '9ac2e8413daa41e3e3473e10ea8f07a2f34bd3cf0de8c3ff3b92927816cc4bb0'
+};
+export const original070 = {
+  version: '0.7.0',
   bytes: 6461196,
   sha256: '77b75abece14bab98b80553131fca1168fede7f3f1d86bae023355247cf28028'
 };
@@ -19,8 +25,8 @@ export const beta = {
   bytes: 5895241,
   sha256: '9cb4343289a903a5a6a5c92b5222b6b11c2d8afb7754b86a8a532a7e336ebb17'
 };
-const releases = [release, priorStable, previous, beta];
-export const filename = build => 'Route-Player-' + build.version + '.apk';
+const releases = [release, original070, priorStable, previous, beta];
+export const filename = build => 'Route-Player-' + build.version + (build.revision || '') + '.apk';
 export function releaseFor(href) {
   return releases.find(build => href === 'https://github.com/cache51/route-player-usb/releases/download/v'
     + build.version + '/' + filename(build));
@@ -50,7 +56,7 @@ export function allowed(storage, nav, build = release) {
 
 export async function verifiedFile(signal, build = release) {
   if (!releases.includes(build)) throw Error('Unknown release');
-  const response = await fetch(endpoint(build) + '/file', {...options, signal});
+  const response = await fetch(endpoint(build) + '/file' + (build.revision || ''), {...options, signal});
   if (response.status !== 200) throw Error('Transfer failed');
   const bytes = await response.arrayBuffer();
   if (bytes.byteLength !== build.bytes) throw Error('Incomplete file');

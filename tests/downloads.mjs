@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { channel, allowed, verifiedFile, reportOnce, release, priorStable, previous, beta, releaseFor, filename, excluded } from '../docs/transfer.js';
+import { channel, allowed, verifiedFile, reportOnce, release, original070, priorStable, previous, beta, releaseFor, filename, excluded } from '../docs/transfer.js';
 
 const url = 'https://cache51.github.io/route-player-usb/?from=';
 const profile = () => {
@@ -14,8 +14,9 @@ test('hero and footer both link to the same stable APK, even without JavaScript'
   assert.deepEqual(links.map(releaseFor),[release,release]);
   assert.equal(releaseFor(links[1].replace('cache51','other')),undefined);
   assert.equal(releaseFor(links[1].replace('v0.7.0','v0.5.1')),undefined);
-  assert.equal(releaseFor(links[1].replaceAll('0.7.0','0.6.0')),priorStable);
-  assert.equal(filename(release),'Route-Player-0.7.0.apk');
+  assert.equal(releaseFor(links[1].replace('-r2','')),original070);
+  assert.equal(releaseFor(links[1].replace('-r2','').replaceAll('0.7.0','0.6.0')),priorStable);
+  assert.equal(filename(release),'Route-Player-0.7.0-r2.apk');
   assert.equal(filename(beta),'Route-Player-0.6.0-beta1.apk');
 });
 test('old and new counts stay separate for the same browser, including the legacy marker',async t=>{
@@ -107,10 +108,31 @@ test('failed and incomplete transfers fail closed, telemetry errors are nonfatal
 test('release bytes are verified before the browser can save them',{skip:!process.env.CHECK_APK},async t=>{
   const apk=readFileSync(process.env.CHECK_APK);
   t.mock.method(globalThis,'fetch',async url=>{
-    assert.equal(new URL(url).pathname,'/v1/0.7.0/file');
+    assert.equal(new URL(url).pathname,'/v1/0.7.0/file-r2');
     return new Response(apk,{headers:{'X-Transfer':'test'}});
   });
   const received=await verifiedFile();
   assert.deepEqual(Buffer.from(received.bytes),apk);
   assert.equal(received.ticket,'test');
+});
+
+test('coffee support is separate from the free download and does not preset an amount',()=>{
+  const html = readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+  const readme = readFileSync(new URL('../README.md',import.meta.url),'utf8');
+  for(const page of [html,readme]){
+    assert.ok(page.includes('href="https://paypal.me/NChan778"'));
+    assert.ok(page.includes('https://www.patreon.com/RoutePlayerUSB'));
+    assert.ok(page.includes('Buy me a coffee'));
+    assert.ok(page.includes('/download/v0.7.0/Route-Player-0.7.0-r2.apk'));
+    assert.ok(page.includes('/download/v0.7.0/SHA256SUMS-r2'));
+  }
+  assert.ok(html.includes('id="support"'));
+  assert.ok(html.includes('href="#support"'));
+  assert.equal(releaseFor('https://paypal.me/NChan778'),undefined);
+});
+
+test('refresh keeps the existing counted marker for 0.7.0',()=>{
+  const storage=profile();
+  storage.setItem('route-player:counted:0.7.0','yes');
+  for (const build of [original070,release]) assert.equal(allowed(storage,{},build),false);
 });
