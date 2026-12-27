@@ -69,8 +69,9 @@ export async function verifiedFile(signal, build = release) {
 
 // This runs only after an explicit opt-in and a complete, verified transfer.
 // Prefer missing one count to double counting a retry after a network error.
-export async function reportOnce({storage, nav, ticket, source, build = release}) {
+export async function reportOnce({storage, nav, ticket, source, visitor, build = release}) {
   if (!ticket || !sources.has(source) || !releases.includes(build)) return false;
+  if (visitor !== undefined && !/^[0-9a-f]{32}$/.test(visitor)) return false;
   const key = marker(build);
   const claim = () => {
     if (!allowed(storage,nav,build)) return false;
@@ -81,7 +82,7 @@ export async function reportOnce({storage, nav, ticket, source, build = release}
     const first = nav.locks ? await nav.locks.request(key,claim) : claim();
     if (!first) return false;
     const response = await fetch(endpoint(build) + '/complete',{
-      ...options, method:'POST', body:ticket + '|' + source, keepalive:true
+      ...options, method:'POST', body:ticket + '|' + source + (visitor ? '|' + visitor : ''), keepalive:true
     });
     return response.status === 204;
   } catch { return false; }

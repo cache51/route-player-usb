@@ -1,11 +1,11 @@
-import {releaseFor, filename, excluded, allowed, channel, sources, verifiedFile, reportOnce} from './transfer.js?v=070r2';
+import {releaseFor, filename, excluded, allowed, sources, verifiedFile, reportOnce} from './transfer.js?v=site1';
+import {website} from './analytics.js?v=site1';
 
 const byId = id => document.getElementById(id);
 const dialog = byId('download-choice');
 const save = byId('manual');
 const url = new URL(location.href);
-const source = channel(url);
-const internal = url.searchParams.get('internal') === '1';
+const internal = url.searchParams.getAll('internal').includes('1');
 let storage;
 let busy;
 let permanentlyExcluded = false;
@@ -15,21 +15,28 @@ try {
   permanentlyExcluded = storage.getItem(excluded) === 'yes';
 } catch { storage = null; }
 
+const analytics = website(url,storage,navigator);
+
 function showPrivacy() {
   byId('privacy').hidden = false;
   byId('exclude').hidden = !storage || permanentlyExcluded;
   byId('privacy-note').textContent = permanentlyExcluded
-    ? 'This browser is excluded from Route Player download counts.'
-    : !storage ? 'Optional counts are off. Browser storage is unavailable.'
-    : 'Download counts are optional.';
+    ? 'This browser is excluded from website visits and APK download counts.'
+    : !analytics.enabled() ? 'Website and download counting is off for this visit.'
+    : 'We count this browser once using a random ID and the first link source. Counting verified APK downloads is optional.';
 }
-byId('exclude').addEventListener('click', () => {
-  try {
-    storage.setItem(excluded,'yes');
-    permanentlyExcluded = storage.getItem(excluded) === 'yes';
-  } catch { storage = null; }
+async function excludeBrowser() {
+  const removal = analytics.exclude();
+  try { permanentlyExcluded = storage.getItem(excluded) === 'yes'; }
+  catch { storage = null; }
   showPrivacy();
-});
+  if (!await removal) {
+    byId('privacy-note').textContent = permanentlyExcluded
+      ? 'This browser is excluded. We’ll retry removing past website activity on your next visit.'
+      : 'Unable to save the exclusion. Check your browser storage settings.';
+  }
+}
+byId('exclude').addEventListener('click',excludeBrowser);
 window.addEventListener('storage', e => {
   if (e.key === excluded) {
     permanentlyExcluded = e.newValue === 'yes';
@@ -37,6 +44,13 @@ window.addEventListener('storage', e => {
   }
 });
 showPrivacy();
+if (permanentlyExcluded) void excludeBrowser();
+function recordVisibleVisit() {
+  if (document.visibilityState === 'visible' && !document.prerendering) void analytics.visit();
+}
+document.addEventListener('visibilitychange',recordVisibleVisit);
+document.addEventListener('prerenderingchange',recordVisibleVisit);
+recordVisibleVisit();
 if (internal && permanentlyExcluded) {
   url.searchParams.delete('internal');
   url.hash = 'download';
@@ -44,8 +58,7 @@ if (internal && permanentlyExcluded) {
   byId('download').scrollIntoView();
 }
 
-const canCount = build => !internal && allowed(storage,navigator,build) && window.crypto?.subtle && window.AbortController;
-byId('channel').textContent = sources.get(source);
+const canCount = build => analytics.enabled() && allowed(storage,navigator,build) && window.crypto?.subtle && window.AbortController;
 const downloads = document.querySelectorAll('a[href$=".apk"]');
 for (const link of downloads) {
   link.addEventListener('click', event => {
@@ -55,6 +68,7 @@ for (const link of downloads) {
     event.preventDefault();
     byId('download-title').textContent = 'Route Player USB ' + build.version;
     byId('fallback').href = byId('direct').href = link.href;
+    byId('channel').textContent = sources.get(analytics.source());
     dialog.showModal();
   });
 }
@@ -82,6 +96,7 @@ byId('measured').addEventListener('click', async () => {
   const controller = busy = new AbortController();
   const timer = setTimeout(() => controller.abort(),90000);
   try {
+    const visit = analytics.visit();
     const {bytes,ticket} = await verifiedFile(controller.signal,build);
     if (busy !== controller || controller.signal.aborted) return;
     save.download = filename(build);
@@ -89,7 +104,10 @@ byId('measured').addEventListener('click', async () => {
     save.hidden = false;
     message.textContent = 'APK verified. If the download didn’t start, use the button below.';
     save.click();
-    void reportOnce({storage,nav:navigator,ticket,source,build});
+    const entry = await visit || await analytics.visit();
+    if (entry && analytics.enabled()) {
+      void reportOnce({storage,nav:navigator,ticket,source:entry.source,visitor:entry.key,build});
+    }
   } catch {
     if (busy !== controller) return;
     message.textContent = 'The verified download couldn’t finish. You can still get the APK directly from GitHub.';

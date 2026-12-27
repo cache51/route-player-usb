@@ -257,9 +257,11 @@ Look for **PASS — full track matched** or `"wholeTrackVerified": true`. The ve
 
 ## Privacy and network use
 
-The APK button above downloads directly from GitHub. GitHub reports a raw download count that can include repeats. On the [website](https://cache51.github.io/route-player-usb/?from=readme#download), **Download & count once** is optional. That choice uses a separate service to deliver the GitHub release. After checking the APK size and SHA-256, the browser sends a one-use transfer receipt and the source label from the link. The service keeps totals by version and source. Receipts expire after 15 minutes and are deleted on use or during later cleanup. Hosting providers may process network metadata.
+The [website](https://cache51.github.io/route-player-usb/?from=readme#download) counts each browser once when the page becomes visible. It saves a random ID and the first link source in local storage. The counter keeps a hash of the ID, a source category and any verified versions. It does not store IP addresses, full URLs or browsing history. Hosting providers may process network metadata.
 
-The browser stores a local marker for each counted version. Separate profiles or cleared storage can result in extra counts. These are estimates of verified browser transfers, not people or installations. Use **Exclude this browser** on the website to skip counting. The Android app does not contact the counter.
+**Download & count once** is optional. The browser checks the APK size and SHA-256 before sending a one-use receipt with its ID and source. Receipts expire after 15 minutes and are deleted on use or during cleanup. Each version counts once per browser. For website conversion, a browser with any verified version counts once across all versions. These figures estimate browser activity. Separate profiles or cleared storage can add counts.
+
+Use **Exclude this browser** on the website to opt out and remove visits and verified transfers linked to the current ID. The site also skips counting when Do Not Track or Global Privacy Control is enabled. The APK button above and direct GitHub downloads bypass the website counter. GitHub reports separate totals that include repeats. The Android app does not contact the counter.
 
 **Check for updates** requests the latest public release metadata from GitHub only when tapped. It sends no playback data, device identifier or installed version. The comparison happens locally. There is no automatic download or installation. Both 0.7.0 APKs share one browser count per profile. The optional support link opens the website. PayPal and Patreon receive visits only if you choose their links.
 
