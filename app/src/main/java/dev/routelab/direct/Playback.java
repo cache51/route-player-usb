@@ -60,7 +60,18 @@ public final class Playback extends Service {
     private int androidDevice;
     String sampleFormat="";
     UsbRoute usb;
-    String usbRecord="";
+    String usbRecord="",usbClass="";
+    private UsbReceipt completed;
+    // A proof belongs to exactly one completion, even if the same track is replayed.
+    UsbReceipt receipt(){
+        return usb.validated && !playing && !loading && usb.problem.isEmpty() &&
+                completed!=null && completed.proof==proof ? completed : null;
+    }
+    boolean silentSource(){return item.path!=null && !item.path.equals(cache);}
+    private void rememberUsb(String[] done,String digest){
+        if(wiredId==UsbRoute.ID && !silentSource())
+            completed=UsbReceipt.capture(proof,usbRecord,done,digest,item.rate,item.bits,item.length,containerBits);
+    }
     private boolean usbBoot,nominalClock,fixedUsbRate;
     private Item beforeCheck;
     private long checkFrame;
@@ -104,6 +115,7 @@ public final class Playback extends Service {
     private void recordUsb(String line) {
         if(line.startsWith("USBPROOF ") || line.startsWith("USBDSP "))usbRecord=line;
         if(line.startsWith("UACTRACE ")){
+            usbClass=line.contains(" uac=2 ")?"UAC 2":line.contains(" uac=1 ")?"UAC 1":"";
             nominalClock=line.contains(" sync=2 ") || line.contains(" sync=3 ");
             fixedUsbRate=line.contains(" rateMode=fixed");
         }
@@ -323,6 +335,7 @@ public final class Playback extends Service {
                         if(!usbProof(a)){message="USB completion unverified";return;}
                         if(streamHash!=null){
                             proof=usbInfo()+client.server.label+" stream · "+a[1]+" frames · "+count+" underruns\n"+sampleFormat+" · "+boundary()+"\nSHA-256\n"+streamHash+"\n\n";
+                            rememberUsb(a,streamHash);
                             Log.i(usb.armed?"UsbCheck":SONY?"PcmCheck":"SharedCheck","END "+item.rate+" "+line+" "+streamHash);
                         }
                     }
@@ -731,6 +744,7 @@ public final class Playback extends Service {
             item=fixture(0);
         } else {
             proof=usbInfo()+"Local file · "+(Long.parseLong(completion[1])==item.length?"Full track":"Partial track")+" · "+completion[1]+" frames · "+count+" underruns\n"+sampleFormat+" · "+boundary()+"\nSHA-256\n"+hash+"\n\n";
+            rememberUsb(completion,hash);
             Log.i(usb.armed?"UsbCheck":SONY?"PcmCheck":"SharedCheck","END "+item.rate+" "+String.join(" ",completion)+" "+hash);
             frame=item.length;
             message=count==0?"Playback complete":"Finished with "+count+" buffer underruns";

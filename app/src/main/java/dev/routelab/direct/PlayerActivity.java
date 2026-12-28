@@ -19,8 +19,12 @@ public final class PlayerActivity extends Activity {
             MUTED=0xff23272b, GREEN=0xff80e2b6, INK=0xff211b13, ORANGE=0xffffa382;
     private static final int FILL=-1, WRAP=-2;
     private Playback player;
+    private static final int REFERENCE=64;
+    private UsbReceipt pendingReceipt;
+    private SignalPathDialog pathDialog;
+    private final SignalLight signalLight=new SignalLight();
     private android.net.Uri pending;
-    private TextView title, source, message, elapsed, total, test, choose, device, roon, usb, hint;
+    private TextView eq, title, source, message, elapsed, total, test, choose, device, roon, usb, hint;
     private Transport play,back,stop;
     private View leftGap,rightGap;
     private Meter meter;
@@ -79,16 +83,18 @@ public final class PlayerActivity extends Activity {
         brand.setLetterSpacing(.14f);
         brand.setGravity(Gravity.CENTER_VERTICAL);
         expand(brand);
-        TextView eq=label(header,"EQ",14,GOLD,true);
-        button(eq,0xff312a20,12);
+        eq=label(header,"EQ",14,GREY,true);
         eq.setMinWidth(dp(46));eq.setMinHeight(dp(42));
-        eq.setContentDescription("Parametric EQ");
         eq.setOnClickListener(v->startActivity(new Intent(this,EqActivity.class)));
         gap(header,4);
-        TextView info=label(header,"Signal path",14,GOLD,true);
-        button(info,BG,16);
-        info.setPadding(dp(8),0,dp(8),0);
-        info.setMinHeight(dp(46));
+        ImageButton info=new ImageButton(this);
+        button(info,Color.TRANSPARENT,24);
+        info.setPadding(dp(4),dp(4),dp(4),dp(4));
+        info.setScaleType(ImageView.ScaleType.FIT_XY);
+        info.setImageDrawable(signalLight);
+        info.setContentDescription("Signal Path");
+        info.setTooltipText("Signal Path");
+        header.addView(info,dp(48),dp(48));
         info.setOnClickListener(v->details());
 
         meter=new Meter();
@@ -203,6 +209,15 @@ public final class PlayerActivity extends Activity {
         bindService(new Intent(this,Playback.class),connection,BIND_AUTO_CREATE);
     }
 
+    @Override protected void onResume(){
+        super.onResume();
+        // The shortcut reflects the saved switch. Signal Path reports the individual stream.
+        boolean enabled=EqSession.prefs(this).getBoolean("enabled",false);
+        eq.setTextColor(enabled?GOLD:GREY);
+        button(eq,enabled?0xff312a20:MUTED,12);
+        eq.setContentDescription(enabled?"Parametric EQ, on":"Parametric EQ, bypassed");
+    }
+
     private void usbSetup(){
         if(player==null)return;
         if(player.usb.armed){
@@ -272,11 +287,19 @@ public final class PlayerActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==REFERENCE){
+            UsbReceipt receipt=pendingReceipt;
+            pendingReceipt=null;
+            if(receipt!=null && result==RESULT_OK && data!=null && data.getData()!=null)
+                compareReference(receipt,data.getData());
+            return;
+        }
         if(request==63&&result==RESULT_OK&&data!=null&&data.getData()!=null) {
             if (player==null) pending=data.getData(); else player.select(data.getData());
         }
     }
     @Override public void onDestroy(){
+        if(pathDialog!=null)pathDialog.dismiss();
         if(player!=null)player.listener=null;
         unbindService(connection);
         super.onDestroy();
@@ -288,6 +311,9 @@ public final class PlayerActivity extends Activity {
     private void render() {
         Playback p=player;
         if(p==null)return;
+        UsbReceipt receipt=p.receipt();
+        signalLight.verified(receipt!=null && receipt.verified);
+        if(pathDialog!=null)pathDialog.refresh(p);
         Playback.Item i=p.item;
         boolean network=p.receiver!=null;
         boolean armed=p.usb.armed,setup=armed && !p.usb.validated;
@@ -348,17 +374,55 @@ public final class PlayerActivity extends Activity {
     }
 
     private void details() {
-        Playback p=player;
-        if(p==null)return;
-        String last=p.lastTest.isEmpty()?"Test 8 rates plays four seconds of silence at each input rate.":p.lastTest;
-        String route=p.direct?"Direct output #"+p.output+"   ·   "+p.sampleFormat+"   ·   "+Playback.khz(p.outputRate)+" kHz":
-                p.shared?"Android shared input   ·   "+p.sampleFormat+"   ·   "+Playback.khz(p.outputRate)+" kHz":"No active output";
-        String detail=p.usb.armed?"Direct USB audio · stereo PCM · fixed gain. The payload checksum covers source frames from completed USB transfers. It cannot measure internal DAC processing.":Playback.SONY?"Direct output requires wired headphones and the source rate. 24-bit audio uses a 32-bit container. Android routing cannot verify Sony’s DSP.":
-                "AAudio follows your Android media output. The rate shown is the app’s input to Android. The system, Bluetooth codec or device may resample or process audio. Wide PCM can use float32, which may round 32-bit samples. No bit-perfect claim.";
-        String eq=p.usb.armed?(EqSession.prefs(this).getBoolean("enabled",false)?
-                "USB music · Parametric EQ enabled · DSP changes samples":"USB music · EQ bypass · Original PCM path"):"EQ applies to USB Direct only";
-        notice("Signal path",p.item.name+"\n"+route+"\n"+eq+"\n\n"+(p.receiver==null?"":p.serverType().title+" · "+p.server()+"\nSlimProto · unencrypted LAN\n\n")+p.proof+detail+"\n\nLast complete silent test\n"+last
-                +"\n\nRoute Player "+BuildConfig.VERSION_NAME+"   ·   "+Build.MODEL+"   ·   Android "+Build.VERSION.RELEASE);
+        if(player==null || pathDialog!=null)return;
+        SignalPathDialog dialog=new SignalPathDialog(this,this::pickReference);
+        pathDialog=dialog;
+        dialog.setOnDismissListener(d->{if(pathDialog==d)pathDialog=null;});
+        dialog.refresh(player);
+        dialog.show();
+    }
+
+    private void pickReference(){
+        if(player==null || player.receipt()==null)return;
+        pendingReceipt=player.receipt();
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),REFERENCE);
+        }catch(ActivityNotFoundException e){
+            pendingReceipt=null;
+            notice("File picker unavailable","Use Android’s file picker to open a USB reference JSON.");
+        }
+    }
+
+    private void compareReference(UsbReceipt receipt,android.net.Uri uri){
+        if(!ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()))return;
+        new Thread(()->{
+            boolean match=false;
+            String result;
+            try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
+                byte[] bytes=new byte[32769];
+                int size=0,n;
+                while(size<bytes.length && (n=in.read(bytes,size,bytes.length-size))>0)size+=n;
+                if(size==bytes.length)throw new java.io.IOException();
+                org.json.JSONObject ref=new org.json.JSONObject(new String(bytes,0,size,java.nio.charset.StandardCharsets.UTF_8));
+                match=receipt.matches(ref::opt);
+                result=match?"USB checksum matched":"Reference did not match this play";
+            }catch(Exception e){
+                result="Choose a JSON file created by usb_reference.py";
+            }
+            boolean ok=match;
+            String message=result;
+            runOnUiThread(()->{
+                if(isFinishing() || isDestroyed())return;
+                if(player==null || player.receipt()!=receipt){
+                    Toast.makeText(this,"Playback changed. Compare the latest track.",Toast.LENGTH_LONG).show();
+                    return;
+                }
+                receipt.verified=ok;
+                render();
+                Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+            });
+        },"USB reference").start();
     }
     private void notice(String heading,String text){
         new AlertDialog.Builder(this).setTitle(heading).setMessage(text).setPositiveButton("Close",null).show();

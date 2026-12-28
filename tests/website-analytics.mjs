@@ -33,7 +33,7 @@ test('the first link stays with a browser across tabs and the opt-in receipt', a
   assert.equal(await other.exclude(),true);
   assert.equal(await site.visit(),null);
   assert.equal(site.enabled(),false);
-  assert.deepEqual(calls,[['/v1/visit',entry.key+'|asr'],['/v1/0.7.0/complete','proof|asr|'+entry.key],['/v1/exclude',entry.key]]);
+  assert.deepEqual(calls,[['/v1/visit',entry.key+'|asr'],['/v1/0.7.1/complete','proof|asr|'+entry.key],['/v1/exclude',entry.key]]);
 });
 test('blocked, excluded, development and QA visits send nothing', async t=>{
   const calls=capture(t),owner=browser();

@@ -1,5 +1,5 @@
-import {releaseFor, filename, excluded, allowed, sources, verifiedFile, reportOnce} from './transfer.js?v=site1';
-import {website} from './analytics.js?v=site1';
+import {releaseFor, filename, excluded, allowed, sources, verifiedFile, reportOnce} from './transfer.js?v=071';
+import {website} from './analytics.js?v=071';
 
 const byId = id => document.getElementById(id);
 const dialog = byId('download-choice');

@@ -2,10 +2,10 @@
 
 # Route Player USB · Roon playback on Android
 
-<a href="https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0-r2.apk"><img src="docs/assets/download-apk.svg" width="224" height="56" alt="Download APK"></a>
+<a href="https://github.com/cache51/route-player-usb/releases/download/v0.7.1/Route-Player-0.7.1.apk"><img src="docs/assets/download-apk.svg" width="224" height="56" alt="Download APK"></a>
 <a href="https://paypal.me/NChan778"><img src="docs/assets/buy-me-a-coffee.svg" width="224" height="56" alt="Buy me a coffee"></a>
 
-[Stable release 0.7.0 · r2](https://github.com/cache51/route-player-usb/releases/tag/v0.7.0) · Android 8.0+ · 6.5 MB · [Changelog](CHANGELOG.md)
+[Stable release 0.7.1](https://github.com/cache51/route-player-usb/releases/tag/v0.7.1) · Android 8.0+ · 6.5 MB · [Changelog](CHANGELOG.md)
 
 **One APK supports both Roon and Lyrion Music Server (LMS).** [Set up Roon](#set-up-roon-playback) · [Set up LMS](LMS.md) · [Tune your headphones](EQ.md) · [Background playback](#background-playback)
 
@@ -17,7 +17,7 @@
 > **USB Direct can send full-level audio.** Disconnect headphones, speakers and downstream amplifiers during setup and verification. Before listening, stop playback and turn down your DAC or amplifier using its physical volume control. Android volume keys and Roon's slider cannot be relied on to reduce the level.
 
 > [!IMPORTANT]
-> **New in 0.7.0** · [Parametric EQ](EQ.md) for USB Direct with Simple and Advanced modes, 6,033 offline AutoEq profiles and GraphWorks text import. **Keep EQ off for bit-perfect playback.** Turning it off can raise the volume. Lower the physical DAC level first.
+> **New in 0.7.1** · Tap the gold light next to **EQ** to open [Signal Path](#signal-path). Inspect the source, player, EQ and output. A gray EQ button means bypass is selected. A green check appears only after a successful [full-track comparison](#compare-a-track-on-android).
 
 **Buy me a coffee** is an optional, one-time [PayPal contribution](https://paypal.me/NChan778). Choose any amount to help me test more USB DACs and maintain the app. Every feature stays free. You can also [join for free on Patreon](https://www.patreon.com/RoutePlayerUSB).
 
@@ -39,7 +39,26 @@ https://github.com/user-attachments/assets/7dcd33d5-78df-4988-b1cc-99ff0afc2ba8
 
 **1. Tap USB Direct** · **2. Enter your Roon Server address** · **3. Connect your DAC**
 
-These screens show the 0.6.0 APK on an Android emulator. The right-hand screen shows the local USB check with the server field left blank. The USB meter only turns green during playback with the DAC attached. Tap any screenshot to enlarge it.
+These screens show 0.7.1 on an Android emulator. The last screen shows local setup with the server field blank. Tap a screenshot to enlarge it.
+
+## Signal Path
+
+<p align="center">
+  <a href="docs/screenshots/signal-path.png"><img src="docs/screenshots/signal-path.png" width="30%" alt="USB Direct setup with the bypassed EQ stage expanded"></a>
+  <a href="docs/screenshots/signal-path-sony.png"><img src="docs/screenshots/signal-path-sony.png" width="30%" alt="Walkman Direct details on a Sony NW-WM1ZM2"></a>
+  <a href="docs/screenshots/EQ-phone.png"><img src="docs/screenshots/EQ-phone.png" width="30%" alt="Parametric EQ in bypass with a headphone preset ready to edit"></a>
+</p>
+
+Tap the **gold light** beside EQ, then tap a stage to expand it. The panel follows playback. The examples show USB setup on an emulator, the internal wired route on a physical Walkman and the EQ editor on an emulator.
+
+| Indicator | What it tells you |
+| --- | --- |
+| Gold light | Opens Signal Path, even when idle. Look here for the incoming format, sample rate, USB slot width and audio class when available. |
+| Gray EQ | The header reflects the saved bypass switch. In Signal Path, the gray stage means EQ is bypassed or unavailable on this route. You can still edit presets. |
+| Gold EQ | EQ is enabled for USB music. Processing can change samples. Turn the DAC volume down before switching EQ off. |
+| Green check and **Verified** | The decoded audio and completed USB payload matched a supplied full-track reference. The result belongs to that play only. |
+
+**Diagnostics** includes the app build, device, last silent rate test and available transfer details. A matching sample rate or a passed silent check alone cannot establish bit-perfect music playback.
 
 ## Parametric EQ
 
@@ -49,12 +68,12 @@ These screens show the 0.6.0 APK on an Android emulator. The right-hand screen s
   <img src="docs/screenshots/EQ-library.png" width="30%" alt="AutoEq search with four InEar ProPhile 8 options">
 </p>
 
-1. Tap **EQ** beside **Signal path**. New installations start with EQ bypassed. You can preview a curve and save a preset while bypassed.
+1. Tap **EQ** beside the gold light. New installations start with EQ bypassed. You can preview a curve and save a preset while bypassed.
 2. Choose **AutoEq** to search 6,033 offline profiles or **Presets** for the Dan Clark Audio E3 and all four InEar ProPhile 8 switch combinations. Use **Import** for GraphWorks Equalizer APO text.
 3. Use **Simple** to adjust bass, voices, treble and overall tone. **Advanced** adds independent channel controls, tilt, preamp, automatic headroom and parametric filters with no fixed band count. Active capacity depends on the device and sample rate.
 4. Tap **Save** to name a tuning. Retrieve it in **My presets**. **Restore baseline** brings back your original AutoEq profile. Reduce the DAC volume before switching EQ on or off.
 
-EQ applies to USB Direct music from Roon, LMS and local files. The Android shared and internal Walkman paths are unchanged. Roon’s Signal Path cannot show downstream EQ applied by Route Player. The screenshots above show the 0.7.0 beta editor on an Android emulator.
+EQ applies to USB Direct music from Roon, LMS and local files. The Android shared and internal Walkman paths are unchanged. Roon’s Signal Path cannot show downstream EQ applied by Route Player. The screenshots above show the 0.7.1 editor on an Android emulator.
 
 [EQ guide and import formats](EQ.md) · [M18i test results](VERIFICATION.md)
 
@@ -80,7 +99,7 @@ This is an independent, experimental software endpoint. Roon does not officially
 
 ## Compatibility
 
-| Component | Support in 0.7.0 |
+| Component | Support in 0.7.1 |
 | --- | --- |
 | Android host | Android 8.0 or newer, with [USB host mode](https://developer.android.com/develop/connectivity/usb/host) for USB Direct. Both the OS and hardware must allow access to the DAC. |
 | Devices used for playback | Samsung Galaxy Z Fold7 (`SM-F966U1`) and Sony Walkman `NW-WM1ZM2`. Other Android hosts are unverified. |
@@ -117,15 +136,13 @@ Choose **USB Direct → LMS** for an external DAC or **Roon / LMS → LMS** for 
 
 ### 1. Install the app
 
-1. Download [Route-Player-0.7.0-r2.apk](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0-r2.apk) from the GitHub release or [build it from source](#build-from-source). The release includes [SHA-256 checksums](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/SHA256SUMS-r2). The application ID is `dev.routelab.direct`.
+1. Download [Route-Player-0.7.1.apk](https://github.com/cache51/route-player-usb/releases/download/v0.7.1/Route-Player-0.7.1.apk) from the GitHub release or [build it from source](#build-from-source). The release includes [SHA-256 checksums](https://github.com/cache51/route-player-usb/releases/download/v0.7.1/SHA256SUMS). The application ID is `dev.routelab.direct`.
 2. Open the APK on Android and follow the installation prompt. If you enable installation from this file source, you can turn that permission off after installation.
 3. Launch **Route Player**. Seeing **Silent reference** and 44.1 kHz initially is normal. The initial selection contains four seconds of silence.
 
-The 0.7.0 APK (build 22) uses the same development signing certificate as 0.6.0 and 0.7.0-beta1. Install it over the previous version to keep your saved settings. A build signed with a different key cannot update the installed app in place. Back up any local test logs before changing installations. No computer or ADB connection is needed for listening.
+**Upgrading** · Version 0.7.1 (build 24) uses the same development signing certificate as the official 0.7.0 APKs. Install it over your current copy to retain saved presets and settings. A differently signed build cannot update it in place. The new version appears under **Signal Path → Diagnostics**.
 
-**Already running 0.7.0?** Install the **r2** APK above once. Both builds report 0.7.0 (build 22). Scroll below the playback controls to see **Check for updates** and **Buy me a coffee**. The first button looks for a newer stable version on GitHub. The second opens the project’s support section in your browser. Neither is required to play music.
-
-[Source for the r2 APK](https://github.com/cache51/route-player-usb/tree/63633bcd93c8e1076be89cdd8abd1c0663c0ae48) · [Original 0.7.0 APK](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0.apk) · [Original checksums](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/SHA256SUMS)
+Scroll below the player controls for **Check for updates** and **Buy me a coffee**. Both are optional. [Release source](https://github.com/cache51/route-player-usb/tree/v0.7.1) · [Earlier releases](https://github.com/cache51/route-player-usb/releases)
 
 ### 2. Prepare Roon Server
 
@@ -147,7 +164,7 @@ You can arm the zone before connecting the DAC. A zone that says **Zone setup on
 <details>
 <summary>See Route Player on a physical Sony NW-WM1ZM2</summary>
 
-<p><img src="docs/screenshots/walkman.png" width="270" alt="Sony NW-WM1ZM2 running Route Player with its headphone jack unplugged and USB Direct at the bottom"></p>
+<p><img src="docs/screenshots/walkman.png" width="270" alt="Sony NW-WM1ZM2 running Route Player with its headphone jack unplugged and the gold Signal Path light next to EQ"></p>
 
 The initial headphone prompt applies to the Walkman’s internal wired route. Scroll down if necessary and tap <strong>USB Direct</strong> to start the external DAC path.
 </details>
@@ -177,7 +194,7 @@ Play a local stereo FLAC from Roon. Route Player should show a **green USB meter
 
 A 16-bit source in a 32-bit USB container is expected. For example, `0x1234` becomes `0x12340000`. The original sample value is preserved at the same relative amplitude. Neither the green meter nor matching rate indicators alone establish sample equality.
 
-- Control play, pause and track selection in Roon. Tap **Signal path** in Route Player to inspect the latest available measurements.
+- Control play, pause and track selection in Roon. Tap the gold light in Route Player to inspect **Signal Path**.
 - **End zone** disconnects the receiver. A checked DAC can then be used for local files.
 - **End USB Direct** closes the USB session. Check the default output before playing anything else. On a phone it may be the speaker.
 - After unplugging, use **Cancel USB setup** if shown, then arm again. A failed USB check stops that route. There is no automatic speaker fallback within USB Direct.
@@ -198,6 +215,22 @@ Network playback queues up to 256 ms of USB audio where supported. Longer stalls
 Roon's Signal Path describes what the server sends. A DAC's display can confirm its selected rate. The included verifier answers a more specific question. **Did all decoded music samples, in order, match the original file all the way to the Android host's completed USB output buffers?**
 
 The driver checks each USB output packet's completion status and actual byte count. It computes one SHA-256 digest for the decoded stream and a second for the music bytes in completed USB buffers. Startup silence and final packet padding are excluded. The verifier compares both representations with independent FLAC and FFmpeg decodes of your original file.
+
+### Compare a track on Android
+
+1. Use an original, non-silent stereo FLAC (16 or 24 bit). On a computer with Python 3, FLAC and FFmpeg, run this command from the [source checkout](https://github.com/cache51/route-player-usb/tree/v0.7.1).
+
+   ```sh
+   python3 tools/usb_reference.py "/path/to/original.flac" > reference.json
+   ```
+
+2. Copy `reference.json` to the Android device before connecting the DAC. Keep the DAC outputs disconnected for testing. Disable Route Player EQ, server DSP, leveling and crossfade. Use fixed gain.
+3. Play the same complete track through **USB Direct** without seeking. Queue just that track so the next play cannot replace its result.
+4. With the DAC still connected, tap the gold light, choose **Compare reference…** and open the JSON file. The app compares locally. A match shows **Verified**. Open **View test record** for the hashes.
+
+The comparison needs a completed transfer without EQ or underruns. A silent check or an excerpt cannot qualify. It compares sample data at the Android USB host. For additional checks on clock feedback, gain and timing, use the desktop verifier below.
+
+### Recorded hardware tests
 
 **Full-track results for the 0.7.0 EQ release** · On the Galaxy Z Fold7 and Sony NW-WM1ZM2 with the Questyle M18i, all 1,440,000 stereo frames of a 16-bit, 48 kHz FLAC matched with EQ off. With EQ on, each processed stream matched its expected filter output with zero clipped samples. The hardware tests used 0.7.0-beta1. The native libraries in stable 0.7.0 are byte-identical. [Read the method and SHA-256 results](VERIFICATION.md).
 
@@ -241,7 +274,7 @@ Look for **PASS — full track matched** or `"wholeTrackVerified": true`. The ve
 | Roon to the Walkman's headphone jack | Leave USB Direct off, connect wired headphones and tap **Roon / LMS → Roon** | **Walkman Direct** on the NW-WM1ZM2 running Android 11, firmware 1.09.00, ARM64. Uses an experimental, firmware-specific AudioTrack interface. |
 | Roon to a regular Android media output | Leave USB Direct off and tap **Roon / LMS → Roon** on an ordinary Android phone | **Route Player** follows the Android media route. Shared AAudio can mix or resample audio. |
 | Local playback through the default route | **Open file** → **Play** | The meter shows **DIRECT** for the guarded Sony route or **SHARED** for Android media. |
-| Silent rate sweep | End any active zone. For USB Direct, clear the server field, arm USB, wait for **Ready** and tap **Test 8 rates** | Replaces the local selection with silent tests. **Signal path** shows the last completed sweep. A rate sweep cannot verify music samples. |
+| Silent rate sweep | End any active zone. For USB Direct, clear the server field, arm USB, wait for **Ready** and tap **Test 8 rates** | Replaces the local selection with silent tests. **Signal Path → Diagnostics** shows the last completed sweep. A rate sweep cannot verify music samples. |
 
 ## Troubleshooting
 
@@ -250,7 +283,7 @@ Look for **PASS — full track matched** or `"wholeTrackVerified": true`. The ve
 | USB zone missing in Roon | Enter the correct Roon Server IPv4 address in **USB Direct**. Confirm Squeezebox Support, then look under **Settings → Audio** before checking the zone picker. Enable the device once. |
 | Zone visible but playback never begins | Check the phone for the USB permission prompt or an error in the silence check. Confirm the USB zone has Fixed volume. |
 | Stuck waiting for a DAC | Check USB audio mode, USB host support, a data-capable cable and adequate DAC power. Close other apps that may hold the device. |
-| Descriptor mismatch or clock rejected | Check the version under **Signal path**. Upgrade from 0.4.1. If 0.7.0 rejects a format, try a stereo PCM file at a rate the DAC supports. Record the model and USB identifiers before filing an issue. |
+| Descriptor mismatch or clock rejected | Check the version under **Signal Path → Diagnostics**. Upgrade from 0.4.1. If 0.7.1 rejects a format, try a stereo PCM file at a rate the DAC supports. Record the model and USB identifiers before filing an issue. |
 | Meter says SHARED or DIRECT | Stop the current zone and start **USB Direct**. Select the Squeezebox USB zone in Roon and look for **USB** on the meter. |
 | USB playback stops | If the DAC was unplugged, arm USB again and wait for the silent check. If another app took audio focus, pause that app and press Play in your controller. See [background playback](#background-playback). |
 | Checksum fails | Confirm EQ was off for the whole play. Check for resampling, DSP, volume leveling, a different master, a seek, a partial play or a second track in the log. A rate match by itself is insufficient. |

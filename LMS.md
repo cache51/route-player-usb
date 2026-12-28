@@ -1,8 +1,8 @@
 # Route Player USB with Lyrion Music Server
 
-Version **0.7.0** connects to Lyrion Music Server (formerly Logitech Media Server) over [SlimProto](https://lyrion.org/reference/slimproto-protocol/). Choose music in LMS or an LMS controller. The Android app acts as the player. No Roon account, Roon Server or root access is required.
+Version **0.7.1** connects to Lyrion Music Server (formerly Logitech Media Server) over [SlimProto](https://lyrion.org/reference/slimproto-protocol/). Choose music in LMS or an LMS controller. The Android app acts as the player. No Roon account, Roon Server or root access is required.
 
-Install the [0.7.0 APK](https://github.com/cache51/route-player-usb/releases/download/v0.7.0/Route-Player-0.7.0-r2.apk) on Android 8 or newer, or [build this revision from source](README.md#build-from-source). The 0.7.0 release includes both Roon and LMS. It uses the same application ID and development signing certificate as the project's 0.5.1 APK.
+Install the [0.7.1 APK](https://github.com/cache51/route-player-usb/releases/download/v0.7.1/Route-Player-0.7.1.apk) on Android 8 or newer, or [build this revision from source](README.md#build-from-source). The 0.7.1 release includes both Roon and LMS. It uses the same application ID and development signing certificate as the project's 0.5.1 APK.
 
 ## Connect a player
 
@@ -17,7 +17,7 @@ Put Android and LMS on the same trusted IPv4 subnet. Use the server's numeric ad
 | Supported Sony Walkman wired output | Plug in wired headphones, keep them off your ears, then use **Roon / LMS → LMS** and **Connect**. | **Walkman Direct** |
 
 1. In LMS select the player from the last column. Open **Settings → Player → Audio → Volume Control**, choose **Output level is fixed at 100%** and apply the change. Repeat for each output you use. Moving the variable volume slider to 100% will still block playback.
-2. Start with a local stereo FLAC. Check the output and sample rate in **Signal path**. For USB Direct, wait for the **USB** meter. Use a physical volume control for listening.
+2. Start with a local stereo FLAC. Check the output and sample rate by tapping the gold **Signal Path** light beside EQ. For USB Direct, wait for the **USB** meter. Use a physical volume control for listening.
 3. To switch servers, stop playback and end the zone. Cancel USB setup if it is still armed. Reopen the connection dialog and choose the other server. The app remembers Roon and LMS separately. Leaving the address blank in **USB Direct** selects local playback.
 
 If the player is missing, check the IP, guest Wi-Fi isolation and access to the LMS control and streaming ports. If playback stops at 0:00, check the selected player's volume setting and USB permission. Route Player blocks variable gain and refuses USB playback until the DAC passes its check.

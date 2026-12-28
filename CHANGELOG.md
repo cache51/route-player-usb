@@ -1,5 +1,20 @@
 # Route Player USB changelog
 
+## 0.7.1
+
+Released December 28, 2026 (UTC) · [Download APK](https://github.com/cache51/route-player-usb/releases/download/v0.7.1/Route-Player-0.7.1.apk) · [Release notes](https://github.com/cache51/route-player-usb/releases/tag/v0.7.1) · [Compare with 0.7.0](https://github.com/cache51/route-player-usb/compare/v0.7.0...v0.7.1)
+
+### Signal Path and EQ
+
+- Tap the gold light beside EQ to inspect the source, player, EQ and output. Expand any stage for details. The panel adapts to small Walkman screens and unfolded phones.
+- USB output shows the reported DAC name, sample rate, slot width and USB Audio Class when available. Diagnostics retains the version, silent tests and transfer hashes.
+- Gray indicates bypass. Gold indicates enabled EQ. The EQ shortcut stays usable in either state.
+
+### Full-track comparison
+
+- After a completed USB Direct play with EQ bypassed, select **Compare reference…** and open the original FLAC’s [reference JSON](README.md#compare-a-track-on-android). A green check indicates a match for the decoded samples and completed USB payload. The check ends at the USB host.
+- Build 24 updates the official 0.7.0 APKs in place. The native audio binaries and bundled assets are unchanged. UI checks ran on a Galaxy Z Fold7 and Sony NW-WM1ZM2. [Hardware results](VERIFICATION.md) retain the original test dates and versions.
+
 ## 0.7.0
 
 Released December 26, 2026 (UTC) · [GitHub release and APK](https://github.com/cache51/route-player-usb/releases/tag/v0.7.0) · [Compare with 0.6.0](https://github.com/cache51/route-player-usb/compare/v0.6.0...v0.7.0)

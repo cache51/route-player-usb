@@ -416,7 +416,7 @@ public final class EqActivity extends Activity {
         Peq.Band b=selected();
         power.setChecked(session.enabled);
         mode.setText(session.enabled?(rate==0?"USB Direct  ·  EQ on":"USB Direct  ·  EQ active"):"USB Direct  ·  EQ bypassed");
-        mode.setTextColor(session.enabled?GOLD:MINT);
+        mode.setTextColor(session.enabled?GOLD:GREY);
         description.setText(locked?"Controls locked  ·  Unlock in menu":
                 session.enabled?(rate==0?"Waiting for USB music  ·  DSP enabled":"DSP active  ·  Samples modified"):"Original samples  ·  No EQ or trim");
         name.setTextSize(current().name.length()>20?16:18);

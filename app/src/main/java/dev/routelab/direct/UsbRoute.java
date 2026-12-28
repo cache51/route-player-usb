@@ -79,6 +79,17 @@ final class UsbRoute implements Closeable {
         event("ARM v"+BuildConfig.VERSION_NAME);
         scan();
     }
+    String productName(){
+        UsbDevice d=device;
+        if(d==null)return "";
+        String model=d.getProductName();
+        if(model==null || model.trim().isEmpty())return label();
+        String maker=d.getManufacturerName();
+        if(maker==null || maker.trim().isEmpty() ||
+                model.toLowerCase(java.util.Locale.ROOT).contains(maker.toLowerCase(java.util.Locale.ROOT)))
+            return model;
+        return maker+" "+model;
+    }
     String label(){
         UsbDevice d=device;
         return d==null?"Waiting for USB DAC":String.format(java.util.Locale.US,"%04x:%04x",d.getVendorId(),d.getProductId());

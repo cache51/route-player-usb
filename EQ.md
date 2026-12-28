@@ -1,4 +1,4 @@
-# Tune your headphones with Route Player USB 0.7.0
+# Tune your headphones with Route Player USB 0.7.1
 
 Use **Simple** to start with a headphone preset and adjust it by ear. Use **Advanced** to edit individual filters. For an unchanged USB stream, leave EQ off. You can still edit, import and save presets.
 
@@ -6,7 +6,7 @@ Use **Simple** to start with a headphone preset and adjust it by ear. Use **Adva
 
 ## Start here
 
-1. Tap **EQ** beside **Signal path**. New installs open in Simple with EQ bypassed. The app remembers the previous power setting on updates.
+1. Tap **EQ** beside the gold Signal Path light. The button is gray when bypassed and gold when enabled. Both states open the editor. New installs open in Simple with EQ bypassed. The app remembers the previous power setting on updates.
 2. Tap **AutoEq** to search, or use **Presets** for quick choices. You can edit and save while EQ stays off. The curve previews filter gain before preamp. It does not measure your headphones.
 3. When ready, turn on the USB equalizer. Play a familiar track through Route Player USB from Roon, LMS or a local file. Leave other EQ off to avoid double processing. This editor affects USB Direct music only. It leaves the Android mixer and the Walkman’s internal output alone.
 4. Use **Bass** for kick drums, **Voices** for the singer or **Treble** for cymbals. **Overall tone** goes from warmer to brighter. Try one small adjustment at a time. Tap a gold Simple value to reset just that control. Tap **Save** to give your tuning a name.
@@ -14,14 +14,14 @@ Use **Simple** to start with a headphone preset and adjust it by ear. Use **Adva
 <p>
   <img src="docs/screenshots/EQ-phone.png" alt="Simple mode with a Dan Clark Audio E3 baseline" width="30%">
   <img src="docs/screenshots/EQ-library.png" alt="InEar models in the AutoEq browser" width="30%">
-  <img src="docs/screenshots/EQ-saved.png" alt="Loading a saved HD 600 preset" width="30%">
+  <img src="docs/screenshots/EQ-saved.png" alt="Loading a saved E3 preset" width="30%">
 </p>
 
 ## Browse AutoEq and keep your own settings
 
 1. Open **EQ → AutoEq** in either mode. Choose All, Headphones, In-ear or Earbuds. Type a brand or model. Spaces and punctuation are optional, so “HD600” finds “HD 600”.
 2. Select the correct model and hardware variant. Review the measurement source, filter count and preamp, then tap **Use baseline**. This changes only the active slot. If EQ was bypassed, it stays bypassed. If audio is playing with EQ on, lower your DAC volume first.
-3. Make adjustments in Simple or Advanced. Tap **Save**, enter a name such as “HD 600 night” and choose **Save**. An existing name prompts before replacement. Use different names for different tunings.
+3. Make adjustments in Simple or Advanced. Tap **Save**, enter a name such as “E3 Listening” and choose **Save**. An existing name prompts before replacement. Use different names for different tunings.
 4. Tap **My presets → name → Load** at any time. Saved copies include the full filter list, left/right assignments, preamp, headroom setting, tilt and original AutoEq baseline. The master power switch, editing mode and A/B matching remain independent of named presets.
 5. **Restore baseline** brings back the exact AutoEq starting point you used, including after reopening a saved tuning. It leaves the named preset in My presets. To delete a copy, open it in My presets and choose Delete, then confirm.
 
@@ -74,7 +74,7 @@ Switch EQ off before starting the file. **USB Direct · EQ bypassed** uses the o
 
 EQ on changes samples and makes the play ineligible for a bit-perfect result, even if you bypass later. See the [full-track comparison guide](README.md#run-your-own-full-track-comparison). Use the [verifier from this release](tools/verify_usb.py). USB transfer comparisons end at the host and cannot verify processing inside the DAC.
 
-[See the M18i test results for the Galaxy Z Fold7 and Sony NW-WM1ZM2](VERIFICATION.md). Screenshots show the 0.7.0 beta editor on an Android emulator.
+[See the M18i test results for the Galaxy Z Fold7 and Sony NW-WM1ZM2](VERIFICATION.md). Screenshots show the 0.7.1 editor on an Android emulator.
 
 ## If something sounds wrong
 

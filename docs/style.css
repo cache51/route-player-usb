@@ -124,7 +124,11 @@ h1 em {
 .news-heading h2,.news-links .text-link,.changes h3 { margin:0 }
 .news-heading span,.changes svg { color:var(--gold) }
 .news-links { gap:10px 26px }
-.changes { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:28px 6% }
+.path-tour { display:grid; grid-template-columns:minmax(270px, 4fr) 6fr; gap:clamp(30px,5.5vw,92px); align-items:center }
+.path-tour .shot img { width:min(80%,292px) }
+.path-tour .path-links { margin-top:24px; padding-left:44px }
+.news h2.tuning { margin-top:clamp(56px,6vw,88px); font-size:clamp(29px,2.6vw,38px) }
+.changes { list-style:none; margin:0; padding:0; display:grid; gap:24px }
 .changes li { display:flex; gap:18px; border-top:1px solid var(--line); padding-top:24px }
 .changes svg { width:26px; height:26px; stroke-width:1.6; margin-top:1px }
 .changes p { margin-top:8px; max-width:55ch }
@@ -289,6 +293,9 @@ html:has(dialog[open]) { overflow:hidden }
   .news-heading { margin-bottom:24px }
   .news-links { column-gap:20px }
   .news-links .text-link,.changes p { font-size:15px }
+  .path-tour { grid-template-columns:1fr }
+  .path-tour .shot img { width:min(86%,285px) }
+  .path-tour .path-links { padding-left:35px }
   .changes { grid-template-columns:1fr; gap:20px }
   .changes li { padding-top:20px; gap:13px }
   .changes svg { width:22px; height:22px }
