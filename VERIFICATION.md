@@ -1,10 +1,25 @@
-# Roon → Route Player USB → Questyle M18i
+# Route Player USB hardware tests
+
+## Roon DAC switching
+
+**All eight combinations passed** with [Route Player USB 0.7.2 (build 26)](https://github.com/cache51/route-player-usb/releases/tag/v0.7.2). The project maintainer tested each physical DAC on both Android devices. In every case, [switching DACs](README.md#switch-dacs) updated the name under the meter and kept the same Roon zone connected without repeating USB Direct setup.
+
+| USB DAC | Samsung Galaxy Z Fold7 | Sony Walkman NW-WM1ZM2 |
+| --- | :---: | :---: |
+| Questyle M18i | Pass | Pass |
+| GR2 | Pass | Pass |
+| iBasso DC-Elite | Pass | Pass |
+| Questyle Sigma Pro | Pass | Pass |
+
+Unplugging the DAC stops playback. After connecting the next DAC, allow USB access if Android asks, wait for **Ready** and press **Play**. These manual checks covered switching and connectivity. The full-track sample comparison below used an earlier build and the M18i only.
+
+**Additional checks** · The APK retrieved from each device matched the release file byte for byte. The [screenshots](README.md#one-zone-two-dacs) show a simulated M18i-to-Sigma switch on an emulator. Automated tests exercised permission denial, stale callbacks, matching USB IDs and Roon/LMS stream interruption.
+
+## Roon → Route Player USB → Questyle M18i
 
 **Both devices passed the full-track bit-perfect comparison with EQ off.** With EQ enabled, the output of each device also matched a separate rendering of its selected filters. The two devices used different treble settings, which explains the different processed hashes.
 
 **Hardware test** · Route Player USB 0.7.0-beta1 (build 21), December 26, 2026
-
-**Current release** · [0.7.2 (build 26)](https://github.com/cache51/route-player-usb/releases/tag/v0.7.2) adds [DAC switching and name display](README.md#switch-dacs). The APK retrieved from each device after installation matched the release file byte for byte. Both devices opened the app. An emulator displayed the change from M18i to Sigma with simulated connections. Automated tests exercised permission denial, stale callbacks, matching USB IDs and Roon/LMS stream interruption. No new physical DAC swap or full-track measurement was performed for this release.
 
 **Previous release** · [0.7.1 (build 24)](https://github.com/cache51/route-player-usb/releases/tag/v0.7.1) adds [on-device comparison](README.md#compare-a-track-on-android). Build 24 was installed and its interface checked on both devices. Its comparison logic passed a replay of the recorded hashes on an Android emulator. The four native libraries and 18 bundled assets match the previous 0.7.0 release byte for byte. No new physical DAC run was performed for 0.7.1.
 

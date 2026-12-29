@@ -39,7 +39,7 @@ https://github.com/user-attachments/assets/7dcd33d5-78df-4988-b1cc-99ff0afc2ba8
   <a href="docs/screenshots/dac-sigma.png"><img src="docs/screenshots/dac-sigma.png" width="30%" alt="Questyle Sigma named under the meter and the same Roon zone ready for Play"></a>
 </p>
 
-**M18i playing → Waiting for a DAC → Sigma ready.** Unplugging stops the stream. USB Direct stays on, and audio stays off the phone speaker. These are captures of the 0.7.2 release APK on an emulator with simulated DAC and Roon states. See [hardware test results](VERIFICATION.md) for the separate playback checks.
+**M18i playing → Waiting for a DAC → Sigma ready.** Unplugging stops the stream. USB Direct stays on, and audio stays off the phone speaker. These are captures of the 0.7.2 release APK on an emulator with simulated DAC and Roon states. See [Roon switching results on physical DACs](VERIFICATION.md#roon-dac-switching).
 
 ### First-time setup
 
@@ -87,7 +87,7 @@ Tap the **gold light** beside EQ, then tap a stage to expand it. The panel follo
 
 EQ applies to USB Direct music from Roon, LMS and local files. The Android shared and internal Walkman paths are unchanged. Roon’s Signal Path cannot show downstream EQ applied by Route Player. The screenshots above show the 0.7.1 editor on an Android emulator.
 
-[EQ guide and import formats](EQ.md) · [M18i test results](VERIFICATION.md)
+[EQ guide and import formats](EQ.md) · [M18i test results](VERIFICATION.md#sha-256-results)
 
 ## How it works
 
@@ -122,6 +122,10 @@ This is an independent, experimental software endpoint. Roon does not officially
 | PCM rates accepted by the renderer | 44.1, 48, 88.2, 96, 176.4, 192, 352.8 and 384 kHz, subject to the DAC and input path. The last two are intended for local playback. |
 | Outside the current scope | Native DSD, DoP, MQA decoding, multichannel playback, vendor-specific streaming, implicit feedback, USB Audio 3 and high-bandwidth endpoints requiring multiple transactions per microframe. |
 
+### Tested DAC switching
+
+The **Questyle M18i**, **GR2**, **iBasso DC-Elite** and **Questyle Sigma Pro** each passed on both the Samsung Galaxy Z Fold7 and Sony Walkman NW-WM1ZM2. In [all eight 0.7.2 tests](VERIFICATION.md#roon-dac-switching), the displayed DAC name updated and the same Roon zone stayed connected. After a swap, wait for **Ready** and press **Play**.
+
 ### DAC profiles
 
 The parser tests use USB descriptors captured on Android. A matching profile shows which PCM interface the driver would select. Live playback also requires Android USB permission, working clock controls and successful data transfers.
@@ -132,7 +136,7 @@ The parser tests use USB descriptors captured on Android. A matching profile sho
 | [Questyle M18i](tests/fixtures/dac-m18i.hex) | `20b1:307c` | Interface 1, alternate 1, PCM32 | 392 bytes |
 | [iFi iDSD GR 2](tests/fixtures/dac-gr2.hex) | `20b1:3008` | Interface 1, alternate 1, PCM32 | 784 bytes |
 
-**Hardware checks in 0.5.0** — On a Samsung Galaxy Z Fold7, the iFi iDSD GR 2 and Questyle M18i each completed a four-second 44.1 kHz, 16-bit silent FLAC over USB PCM32. Each delivered 176,400 stereo frames with matching source and USB silence checksums and zero underruns. The Sigma profile passed the descriptor tests. The [0.5.1 demo](#watch-the-30-second-demo) adds a full-track music check at 48 kHz on the M18i. The GR 2 result covers the silent check only.
+**Hardware checks in 0.5.0** — On a Samsung Galaxy Z Fold7, the iFi iDSD GR 2 and Questyle M18i each completed a four-second 44.1 kHz, 16-bit silent FLAC over USB PCM32. Each delivered 176,400 stereo frames with matching source and USB silence checksums and zero underruns. The Sigma profile passed the descriptor tests. The [0.5.1 demo](#watch-the-30-second-demo) adds a full-track music check at 48 kHz on the M18i. The 0.5.0 GR 2 result covers the silent check only.
 
 The two devices sharing an ID use different settings. Route Player checks the format, terminal, endpoint directions, capacity and synchronization mode for each setting. Asynchronous outputs require explicit feedback. Adaptive and synchronous outputs use the nominal sample cadence. A UAC2 clock must expose a readable source, either directly or through one selector. A fixed-rate UAC1 output without a frequency control uses its single advertised rate. In that case the log records `rateMode=fixed` and the rate is inferred from the descriptor.
 
@@ -260,7 +264,7 @@ The comparison needs a completed transfer without EQ or underruns. A silent chec
 
 ### Recorded hardware tests
 
-**Full-track results for the 0.7.0 EQ release** · On the Galaxy Z Fold7 and Sony NW-WM1ZM2 with the Questyle M18i, all 1,440,000 stereo frames of a 16-bit, 48 kHz FLAC matched with EQ off. With EQ on, each processed stream matched its expected filter output with zero clipped samples. The hardware tests used 0.7.0-beta1. The native libraries in stable 0.7.0 are byte-identical. [Read the method and SHA-256 results](VERIFICATION.md).
+**Full-track results for the 0.7.0 EQ release** · On the Galaxy Z Fold7 and Sony NW-WM1ZM2 with the Questyle M18i, all 1,440,000 stereo frames of a 16-bit, 48 kHz FLAC matched with EQ off. With EQ on, each processed stream matched its expected filter output with zero clipped samples. The hardware tests used 0.7.0-beta1. The native libraries in stable 0.7.0 are byte-identical. [Read the method and SHA-256 results](VERIFICATION.md#sha-256-results).
 
 **Full-track result in 0.5.1** — On the Galaxy Z Fold7 and Questyle M18i, the original 16-bit, 48 kHz stereo FLAC matched the decoded audio. The M18i used 32-bit slots, so the independent reference placed the source bits in the high 16 bits and zero-filled the low 16. The reference and the completed USB audio bytes had the same SHA-256 digest, `595e366d5e0e84e4b74c3d67b4ad9ed7f48aa391a6e4a2688dbaeaac93746b42`. All 11 checks passed. The MP4 uses an AAC soundtrack made from the source music. The comparison used the original FLAC.
 

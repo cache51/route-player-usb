@@ -15,7 +15,9 @@ Released December 29, 2026 (UTC) · [Download APK](https://github.com/cache51/ro
 
 ### Installation and testing
 
-Build 26 installs over the official 0.7.1 APK and the earlier 0.7.2 test build. Both the Galaxy Z Fold7 and NW-WM1ZM2 launched this build. Simulated DAC swaps, permission handling and Roon/LMS control tests passed. The [physical M18i measurements](VERIFICATION.md) come from an earlier build.
+Build 26 installs over the official 0.7.1 APK and the earlier 0.7.2 test build. Simulated DAC swaps, permission handling and Roon/LMS control tests passed.
+
+[All eight physical DAC switching tests](VERIFICATION.md#roon-dac-switching) passed on the Galaxy Z Fold7 and Sony NW-WM1ZM2. With the Questyle M18i, GR2, iBasso DC-Elite and Questyle Sigma Pro, the displayed name updated and Roon stayed connected. The [M18i sample comparisons](VERIFICATION.md#sha-256-results) used an earlier build.
 
 ## 0.7.1
 
