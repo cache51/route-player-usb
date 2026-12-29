@@ -24,7 +24,8 @@ public final class PlayerActivity extends Activity {
     private SignalPathDialog pathDialog;
     private final SignalLight signalLight=new SignalLight();
     private android.net.Uri pending;
-    private TextView eq, title, source, message, elapsed, total, test, choose, device, roon, usb, hint;
+    private TextView eq, title, source, message, elapsed, total, test, choose, device, roon, usb, retry, hint;
+    private Boolean eqEnabled;
     private Transport play,back,stop;
     private View leftGap,rightGap;
     private Meter meter;
@@ -34,6 +35,7 @@ public final class PlayerActivity extends Activity {
         @Override public void onServiceConnected(ComponentName name, IBinder binder){
             player=((Playback.Local)binder).get();
             player.listener=PlayerActivity.this::render;
+            player.usb.recheckDevices();
             if (pending!=null){ player.select(pending); pending=null; }
             render();
         }
@@ -104,6 +106,8 @@ public final class PlayerActivity extends Activity {
         gap(body,5);
         device=label(body,Build.MODEL,12,GREY,true);
         device.setLetterSpacing(.06f);
+        device.setMaxLines(2);
+        device.setEllipsize(TextUtils.TruncateAt.END);
         gap(body,17);
         title=label(body,"Loading…",23,WHITE,true);
         title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
@@ -174,6 +178,9 @@ public final class PlayerActivity extends Activity {
         });
         test.setOnClickListener(v->{if(player!=null)player.demo();});
         gap(body,13);
+        retry=label(body,"Retry USB",15,INK,true);
+        button(retry,GOLD,15);retry.setMinHeight(dp(48));retry.setVisibility(View.GONE);
+        retry.setOnClickListener(v->{if(player!=null)player.usb.retry();});
         usb=label(body,"USB Direct",15,GOLD,true);
         button(usb,MUTED,15);usb.setMinHeight(dp(48));
         usb.setOnClickListener(v->usbSetup());
@@ -211,8 +218,14 @@ public final class PlayerActivity extends Activity {
 
     @Override protected void onResume(){
         super.onResume();
+        if(player!=null)player.usb.recheckDevices();
+        refreshEq();
+    }
+    private void refreshEq(){
         // The shortcut reflects the saved switch. Signal Path reports the individual stream.
         boolean enabled=EqSession.prefs(this).getBoolean("enabled",false);
+        if(eqEnabled!=null && eqEnabled==enabled)return;
+        eqEnabled=enabled;
         eq.setTextColor(enabled?GOLD:GREY);
         button(eq,enabled?0xff312a20:MUTED,12);
         eq.setContentDescription(enabled?"Parametric EQ, on":"Parametric EQ, bypassed");
@@ -262,6 +275,18 @@ public final class PlayerActivity extends Activity {
         address.setHint(arm?"Server IPv4 (optional)":"Server IPv4 address");
         address.setSelectAllOnFocus(true);
         box.addView(address,FILL,WRAP);
+        Switch separate=new Switch(this);
+        SharedPreferences prefs=getSharedPreferences("zone",MODE_PRIVATE);
+        if(arm){
+            separate.setText(R.string.eq_by_model);
+            separate.setChecked(prefs.getBoolean(EqSession.BY_MODEL,false));
+            separate.setMinHeight(dp(48));
+            separate.setSwitchPadding(dp(10));
+            box.addView(separate,FILL,WRAP);
+            TextView note=label(box,"When on, each new model starts with EQ off. Saved presets stay available.",13,GREY,false);
+            note.setGravity(Gravity.START);
+            gap(box,12);
+        }
         TextView guide=label(box,"",15,WHITE,false);
         guide.setGravity(Gravity.START);
         String name=arm?UsbRoute.NAME:player.zoneName();
@@ -275,11 +300,12 @@ public final class PlayerActivity extends Activity {
             String help=type==SlimClient.Server.LMS
                     ?"Enter the Lyrion (Logitech) Music Server IP on your LAN. Select "+name+" in LMS. Under Player → Audio → Volume Control, choose fixed output at 100%. Lower the "+(arm?"DAC":"device")+" volume first."
                     :"Enable Squeezebox support in Roon Setup. Enable "+name+" under Audio and select Fixed Volume. No RAAT or ARC.";
-            guide.setText(help+"\n\n"+(arm?"Leave blank for local files. Allow USB access and wait for the silent DAC check.":"Use trusted Wi-Fi. Turn down the hardware volume first."));
+            guide.setText(help+"\n\n"+(arm?"Leave blank for local files. Swap DACs anytime. Choose Always if Android offers it. Wait for the silent check, then press Play.":"Use trusted Wi-Fi. Turn down the hardware volume first."));
         });
         modes.check(current);
         new AlertDialog.Builder(this).setTitle(arm?"USB Direct":"Music server")
             .setView(scroll).setPositiveButton(arm?"Arm USB":"Connect",(d,w)->{
+                if(arm)prefs.edit().putBoolean(EqSession.BY_MODEL,separate.isChecked()).apply();
                 if(player!=null)player.startReceiver(buttons.get(modes.getCheckedRadioButtonId()),address.getText().toString().trim(),arm);
             })
             .setNegativeButton("Cancel",null).show();
@@ -317,29 +343,40 @@ public final class PlayerActivity extends Activity {
         Playback.Item i=p.item;
         boolean network=p.receiver!=null;
         boolean armed=p.usb.armed,setup=armed && !p.usb.validated;
-        usb.setText(armed?(setup?"Cancel USB setup":"End USB Direct"):"USB Direct");
+        refreshEq();
+        retry.setVisibility(setup && !p.usb.problem.isEmpty()?View.VISIBLE:View.GONE);
+        usb.setText(armed?"End USB Direct":"USB Direct");
         usb.setEnabled(armed || (!network && !p.playing && !p.loading && !p.testing));
         usb.setAlpha(usb.isEnabled()?1f:.42f);
         String service=p.serverType().label;
         hint.setText(armed?"Full-level USB audio  ·  Use DAC volume":Playback.SONY?"Local files / Roon / LMS  ·  Wired only":"Android shared output  ·  Rate may change");
         roon.setText(network?"End zone":"Roon / LMS");
         boolean idle=network && !p.opened() && !p.playing;
-        meter.rate=idle?"Wi-Fi":Playback.khz(i.rate);
-        meter.mode=p.usbLive()?"USB":p.direct?"DIRECT":p.shared?"SHARED":idle?service.toUpperCase(Locale.ROOT):p.playing?"OPENING":p.loading?"LOADING":"SOURCE";
+        boolean waiting=setup && !p.usb.checking && !network;
+        meter.rate=waiting?"—":idle?"Wi-Fi":Playback.khz(i.rate);
+        meter.mode=waiting?"USB DIRECT":p.usbLive()?"USB":p.direct?"DIRECT":p.shared?"SHARED":idle?service.toUpperCase(Locale.ROOT):p.playing?"OPENING":p.loading?"LOADING":"SOURCE";
         meter.live=p.direct;
         meter.waiting=idle;
-        meter.setContentDescription(idle?service+" receiver":meter.mode+" "+meter.rate+" kHz");
+        meter.setContentDescription(waiting?"USB Direct waiting":idle?service+" receiver":meter.mode+" "+meter.rate+" kHz");
         meter.invalidate();
-        if(p.testing || (setup && p.usb.problem.isEmpty()))getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if(p.testing || p.usb.checking)getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         boolean wired=p.wired()>0;
-        device.setText(Build.MODEL+"     /     "+p.routeLabel().toUpperCase(Locale.ROOT));
+        String dac=armed?p.usb.productName():"";
+        String endpoint=dac.isEmpty()?p.routeLabel().toUpperCase(Locale.ROOT):dac;
+        device.setText(getString(R.string.device_route,Build.MODEL,endpoint));
         title.setText(setup?(p.usb.checking?"Silent USB check":network?p.zoneName():"USB Direct"):p.loading?"Reading file…":p.testing?"Silent test  "+(p.step+1)+" / 8":i.name);
-        source.setText(setup?p.usb.label()+(p.usb.checking?"    ·    "+Playback.khz(i.rate)+" kHz":""):idle?"Wi-Fi    ·    Squeezebox    ·    Fixed gain":i.codec+"    ·    "+i.bits+"-bit    ·    "+Playback.khz(i.rate)+" kHz    ·    Stereo");
+        if(setup){
+            String state=dac.isEmpty()?p.usb.label():p.usb.familiar()?"Known DAC":"USB audio";
+            source.setText(p.usb.checking?getString(R.string.checking_model,state,Playback.khz(i.rate)):state);
+        }else if(idle)source.setText(armed?getString(R.string.usb_zone,service):"Wi-Fi    ·    Squeezebox    ·    Fixed gain");
+        else source.setText(getString(R.string.source_format,i.codec,i.bits,Playback.khz(i.rate)));
         String caption=p.message;
         if(setup && p.usb.checking)caption="Testing USB with silence…";
-        else if(setup && network)caption="Zone setup only · Connect your USB DAC";
-        else if(setup)caption=p.message.isEmpty()?"Cancel setup and try again":p.message;
+        else if(setup && !p.usb.problem.isEmpty())caption=p.usb.problem;
+        else if(setup && p.usb.awaitingPermission())caption="Allow USB access in Android";
+        else if(setup && !dac.isEmpty())caption="Checking USB access…";
+        else if(setup)caption=network?service+" zone active · Connect a DAC":"Connect a DAC · USB Direct stays on";
         else if(network && p.receiver.waitingForFocus())caption="Paused · Waiting for audio focus";
         else if(p.usbLive() && !p.networkPaused)caption="USB Direct   ·   "+Playback.khz(p.outputRate)+" kHz   ·   "+p.sampleFormat+
                 (EqSession.prefs(this).getBoolean("enabled",false)?"   ·   EQ":"");

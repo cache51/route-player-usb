@@ -81,7 +81,7 @@ final class SignalPath {
                 detail+=" Each "+item.bits+"-bit sample is padded with zeros to fit the "+p.containerBits+"-bit slot.";
             output=new Stage(R.drawable.path_usb,"USB output",route,detail);
             endpoint=new Stage(R.drawable.path_chip,failed||dac.isEmpty()?"External USB DAC":dac,
-                    failed?"Connection stopped":dac.isEmpty()?"Connect over USB":"External USB DAC",
+                    failed?"Check USB access":dac.isEmpty()?"Connect over USB":p.usb.familiar()?"Known USB DAC":"External USB DAC",
                     failed?p.usb.problem:dac.isEmpty()?"Connect a USB audio device and allow Route Player access.":
                     model+" · "+p.usb.label()+"\nThe player can check USB transfers. Processing inside the DAC and its analog output are outside that check.");
         }else{
@@ -97,7 +97,7 @@ final class SignalPath {
 
         String state,heading,body;
         if(failed){
-            state="Stopped";heading="USB unavailable";body=p.usb.problem;
+            state="Waiting";heading="USB Direct is still on";body=p.usb.problem;
         }else if(verified){
             state="Verified";heading="USB checksum matched";
             body=String.format(Locale.US,"All %,d stereo frames matched the reference at the USB output.",last.frames);
@@ -110,7 +110,7 @@ final class SignalPath {
         }else if(p.testing || p.usb.checking || silent && active){
             state="Test";heading="Silent check";body="This checks the audio route. Music has not been verified.";
         }else if(armed && !ready){
-            state="Setup";heading="Waiting for USB";body="Connect your DAC and grant access. The automatic check uses silence.";
+            state="Setup";heading="Waiting for USB";body="Connect a DAC and allow access if asked. USB Direct stays on while you switch DACs.";
         }else if(!active){
             state=p.loading?"Loading":p.playing?"Opening":ready?"Ready":"Idle";
             heading=ready?"USB Direct ready":"No active output";

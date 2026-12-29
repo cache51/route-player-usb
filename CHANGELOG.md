@@ -1,5 +1,22 @@
 # Route Player USB changelog
 
+## 0.7.2
+
+Released December 29, 2026 (UTC) · [Download APK](https://github.com/cache51/route-player-usb/releases/download/v0.7.2/Route-Player-0.7.2.apk) · [Release notes](https://github.com/cache51/route-player-usb/releases/tag/v0.7.2) · [Compare with 0.7.1](https://github.com/cache51/route-player-usb/compare/v0.7.1...v0.7.2)
+
+### Switch USB DACs
+
+- Keep the same Roon or LMS zone when switching DACs. USB Direct also stays on with local files. Unplugging stops the stream and clears the previous checksum. The phone speaker stays silent.
+- See the connected DAC’s reported name under the meter, beside the Android host. If the name is missing or generic, the app shows USB identifiers.
+- Every connection gets a fresh silent check. Android can request permission again. Use **Retry USB** after a denial or failed check without unplugging. Wait for **Ready** and press **Play** to resume.
+- Optionally enable **Remember EQ by DAC model**. A new model starts with EQ off in this mode. Shared EQ remains the default. EQ profiles and eight-rate test history use the USB vendor and product ID pair, so DACs with matching IDs share them.
+
+[See the switching sequence](README.md#one-zone-two-dacs) · [Setup and permissions](README.md#switch-dacs) · [SHA-256 checksums](https://github.com/cache51/route-player-usb/releases/download/v0.7.2/SHA256SUMS)
+
+### Installation and testing
+
+Build 26 installs over the official 0.7.1 APK and the earlier 0.7.2 test build. Both the Galaxy Z Fold7 and NW-WM1ZM2 launched this build. Simulated DAC swaps, permission handling and Roon/LMS control tests passed. The [physical M18i measurements](VERIFICATION.md) come from an earlier build.
+
 ## 0.7.1
 
 Released December 28, 2026 (UTC) · [Download APK](https://github.com/cache51/route-player-usb/releases/download/v0.7.1/Route-Player-0.7.1.apk) · [Release notes](https://github.com/cache51/route-player-usb/releases/tag/v0.7.1) · [Compare with 0.7.0](https://github.com/cache51/route-player-usb/compare/v0.7.0...v0.7.1)

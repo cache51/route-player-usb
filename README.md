@@ -2,10 +2,10 @@
 
 # Route Player USB · Roon playback on Android
 
-<a href="https://github.com/cache51/route-player-usb/releases/download/v0.7.1/Route-Player-0.7.1.apk"><img src="docs/assets/download-apk.svg" width="224" height="56" alt="Download APK"></a>
+<a href="https://github.com/cache51/route-player-usb/releases/download/v0.7.2/Route-Player-0.7.2.apk"><img src="docs/assets/download-apk.svg" width="224" height="56" alt="Download APK"></a>
 <a href="https://paypal.me/NChan778"><img src="docs/assets/buy-me-a-coffee.svg" width="224" height="56" alt="Buy me a coffee"></a>
 
-[Stable release 0.7.1](https://github.com/cache51/route-player-usb/releases/tag/v0.7.1) · Android 8.0+ · 6.5 MB · [Changelog](CHANGELOG.md)
+[Stable release 0.7.2](https://github.com/cache51/route-player-usb/releases/tag/v0.7.2) · Android 8.0+ · 6.5 MB · [Changelog](CHANGELOG.md)
 
 **One APK supports both Roon and Lyrion Music Server (LMS).** [Set up Roon](#set-up-roon-playback) · [Set up LMS](LMS.md) · [Tune your headphones](EQ.md) · [Background playback](#background-playback)
 
@@ -17,7 +17,7 @@
 > **USB Direct can send full-level audio.** Disconnect headphones, speakers and downstream amplifiers during setup and verification. Before listening, stop playback and turn down your DAC or amplifier using its physical volume control. Android volume keys and Roon's slider cannot be relied on to reduce the level.
 
 > [!IMPORTANT]
-> **New in 0.7.1** · Tap the gold light next to **EQ** to open [Signal Path](#signal-path). Inspect the source, player, EQ and output. A gray EQ button means bypass is selected. A green check appears only after a successful [full-track comparison](#compare-a-track-on-android).
+> **New in 0.7.2** · [Switch USB DACs](#switch-dacs) without setting up your Roon or LMS zone again. The name under the meter changes with the DAC. Allow access if Android asks, wait for **Ready**, then press **Play**.
 
 **Buy me a coffee** is an optional, one-time [PayPal contribution](https://paypal.me/NChan778). Choose any amount to help me test more USB DACs and maintain the app. Every feature stays free. You can also [join for free on Patreon](https://www.patreon.com/RoutePlayerUSB).
 
@@ -31,6 +31,18 @@ https://github.com/user-attachments/assets/7dcd33d5-78df-4988-b1cc-99ff0afc2ba8
 
 ## Screenshots
 
+### One zone, two DACs
+
+<p align="center">
+  <a href="docs/screenshots/dac-m18i.png"><img src="docs/screenshots/dac-m18i.png" width="30%" alt="Questyle M18i named under the 48 kHz USB meter"></a>
+  <a href="docs/screenshots/dac-waiting.png"><img src="docs/screenshots/dac-waiting.png" width="30%" alt="USB output stopped while the Roon zone stays connected and waits for a DAC"></a>
+  <a href="docs/screenshots/dac-sigma.png"><img src="docs/screenshots/dac-sigma.png" width="30%" alt="Questyle Sigma named under the meter and the same Roon zone ready for Play"></a>
+</p>
+
+**M18i playing → Waiting for a DAC → Sigma ready.** Unplugging stops the stream. USB Direct stays on, and audio stays off the phone speaker. These are captures of the 0.7.2 release APK on an emulator with simulated DAC and Roon states. See [hardware test results](VERIFICATION.md) for the separate playback checks.
+
+### First-time setup
+
 <p align="center">
   <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="30%" alt="Route Player home screen with USB Direct below the playback controls"></a>
   <a href="docs/screenshots/arm.png"><img src="docs/screenshots/arm.png" width="30%" alt="USB Direct dialog with the Roon Server IPv4 field and Arm USB button"></a>
@@ -39,7 +51,7 @@ https://github.com/user-attachments/assets/7dcd33d5-78df-4988-b1cc-99ff0afc2ba8
 
 **1. Tap USB Direct** · **2. Enter your Roon Server address** · **3. Connect your DAC**
 
-These screens show 0.7.1 on an Android emulator. The last screen shows local setup with the server field blank. Tap a screenshot to enlarge it.
+The last screen shows local setup with the server field blank. Tap a screenshot to enlarge it.
 
 ## Signal Path
 
@@ -99,7 +111,7 @@ This is an independent, experimental software endpoint. Roon does not officially
 
 ## Compatibility
 
-| Component | Support in 0.7.1 |
+| Component | Support in 0.7.2 |
 | --- | --- |
 | Android host | Android 8.0 or newer, with [USB host mode](https://developer.android.com/develop/connectivity/usb/host) for USB Direct. Both the OS and hardware must allow access to the DAC. |
 | Devices used for playback | Samsung Galaxy Z Fold7 (`SM-F966U1`) and Sony Walkman `NW-WM1ZM2`. Other Android hosts are unverified. |
@@ -136,13 +148,13 @@ Choose **USB Direct → LMS** for an external DAC or **Roon / LMS → LMS** for 
 
 ### 1. Install the app
 
-1. Download [Route-Player-0.7.1.apk](https://github.com/cache51/route-player-usb/releases/download/v0.7.1/Route-Player-0.7.1.apk) from the GitHub release or [build it from source](#build-from-source). The release includes [SHA-256 checksums](https://github.com/cache51/route-player-usb/releases/download/v0.7.1/SHA256SUMS). The application ID is `dev.routelab.direct`.
+1. Download [Route-Player-0.7.2.apk](https://github.com/cache51/route-player-usb/releases/download/v0.7.2/Route-Player-0.7.2.apk) from the GitHub release or [build it from source](#build-from-source). The release includes [SHA-256 checksums](https://github.com/cache51/route-player-usb/releases/download/v0.7.2/SHA256SUMS). The application ID is `dev.routelab.direct`.
 2. Open the APK on Android and follow the installation prompt. If you enable installation from this file source, you can turn that permission off after installation.
 3. Launch **Route Player**. Seeing **Silent reference** and 44.1 kHz initially is normal. The initial selection contains four seconds of silence.
 
-**Upgrading** · Version 0.7.1 (build 24) uses the same development signing certificate as the official 0.7.0 APKs. Install it over your current copy to retain saved presets and settings. A differently signed build cannot update it in place. The new version appears under **Signal Path → Diagnostics**.
+**Upgrading** · Version 0.7.2 (build 26) uses the same development signing certificate as 0.7.1. If you tried the earlier 0.7.2 build 25, install this APK to get the DAC name display. Install it over your current copy to retain saved presets and settings. A differently signed build cannot update it in place. The new version appears under **Signal Path → Diagnostics**.
 
-Scroll below the player controls for **Check for updates** and **Buy me a coffee**. Both are optional. [Release source](https://github.com/cache51/route-player-usb/tree/v0.7.1) · [Earlier releases](https://github.com/cache51/route-player-usb/releases)
+Scroll below the player controls for **Check for updates** and **Buy me a coffee**. Both are optional. [Release source](https://github.com/cache51/route-player-usb/tree/v0.7.2) · [Earlier releases](https://github.com/cache51/route-player-usb/releases)
 
 ### 2. Prepare Roon Server
 
@@ -157,7 +169,7 @@ Scroll below the player controls for **Check for updates** and **Buy me a coffee
 3. Connect the DAC to the Android device using a USB data cable. Approve USB access for **Route Player**. Connect one USB audio output at a time. Select USB audio mode on the DAC if it has an input selector.
 4. Wait for the four-second silence check at 44.1 kHz. If the DAC reports this rate is unavailable, the app retries the check at 48 kHz. It verifies the selected rate, feedback where required, completed transfers and silence checksums before allowing music. Wait for **Ready** or the connected receiver message.
 
-You can arm the zone before connecting the DAC. A zone that says **Zone setup only** can be configured in Roon, but music stays blocked until the DAC check passes.
+You can arm the zone before connecting the DAC. While the screen shows **Waiting for USB DAC**, you can set up the zone in Roon. Playback becomes available once the DAC passes the check.
 
 **Walkman owners** should leave Sony's built-in [USB-DAC input mode](https://helpguide.sony.net/dmp/nwwm1m2/v1/en/contents/TP1000460962.html) off. For this setup the Walkman hosts an external DAC and sends audio out through USB.
 
@@ -197,8 +209,24 @@ A 16-bit source in a 32-bit USB container is expected. For example, `0x1234` bec
 - Control play, pause and track selection in Roon. Tap the gold light in Route Player to inspect **Signal Path**.
 - **End zone** disconnects the receiver. A checked DAC can then be used for local files.
 - **End USB Direct** closes the USB session. Check the default output before playing anything else. On a phone it may be the speaker.
-- After unplugging, use **Cancel USB setup** if shown, then arm again. A failed USB check stops that route. There is no automatic speaker fallback within USB Direct.
+- To change DACs, leave the zone and USB Direct on. Follow [Switch DACs](#switch-dacs).
 - End the receiver when finished to avoid keeping the device awake unnecessarily.
+
+### Switch DACs
+
+Leave **USB Direct** on. Pause music and turn down the new DAC before switching. Unplug the old DAC and connect the new one. The active Roon or LMS zone stays connected while the app waits. Local files work too.
+
+1. Allow USB access if Android asks. If Android offers **Always** for Route Player, choosing it can save a prompt next time. A [temporary Android grant](https://developer.android.com/reference/android/hardware/usb/UsbManager#requestPermission(android.hardware.usb.UsbDevice,%20android.app.PendingIntent)) expires on unplug.
+2. Wait for **Ready**. Every attachment gets a fresh silent check. If you declined access or the check failed, tap [**Retry USB**](docs/screenshots/dac-retry.png) with the DAC still connected.
+3. Check the hardware volume and EQ, then press **Play** in your controller or Route Player. Unplugging stops the current stream and clears its verification result. USB Direct never redirects that stream to the speaker.
+
+The line under the meter shows the host and the name reported by the connected DAC, for example **NW-WM1ZM2 / Questyle M18i**. Missing or generic names fall back to USB IDs.
+
+Route Player remembers successful models locally by USB vendor and product ID. DACs with the same IDs share a model entry, including EQ settings and eight-rate test results. This applies to the Questyle M18i and Sigma in our test profiles. Their reported names can still differ. No serial number is saved. A familiar model still needs Android access.
+
+EQ stays shared unless you enable **Remember EQ by DAC model** when arming USB. In that mode, each new model starts with EQ bypassed. Returning models restore their own EQ settings. Named presets remain available across models.
+
+**End USB Direct** finishes the session. Start a new session after ending it or if Android closes the service.
 
 ## Background playback
 
@@ -218,7 +246,7 @@ The driver checks each USB output packet's completion status and actual byte cou
 
 ### Compare a track on Android
 
-1. Use an original, non-silent stereo FLAC (16 or 24 bit). On a computer with Python 3, FLAC and FFmpeg, run this command from the [source checkout](https://github.com/cache51/route-player-usb/tree/v0.7.1).
+1. Use an original, non-silent stereo FLAC (16 or 24 bit). On a computer with Python 3, FLAC and FFmpeg, run this command from the [source checkout](https://github.com/cache51/route-player-usb/tree/v0.7.2).
 
    ```sh
    python3 tools/usb_reference.py "/path/to/original.flac" > reference.json
@@ -283,9 +311,9 @@ Look for **PASS — full track matched** or `"wholeTrackVerified": true`. The ve
 | USB zone missing in Roon | Enter the correct Roon Server IPv4 address in **USB Direct**. Confirm Squeezebox Support, then look under **Settings → Audio** before checking the zone picker. Enable the device once. |
 | Zone visible but playback never begins | Check the phone for the USB permission prompt or an error in the silence check. Confirm the USB zone has Fixed volume. |
 | Stuck waiting for a DAC | Check USB audio mode, USB host support, a data-capable cable and adequate DAC power. Close other apps that may hold the device. |
-| Descriptor mismatch or clock rejected | Check the version under **Signal Path → Diagnostics**. Upgrade from 0.4.1. If 0.7.1 rejects a format, try a stereo PCM file at a rate the DAC supports. Record the model and USB identifiers before filing an issue. |
+| Descriptor mismatch or clock rejected | Check the version under **Signal Path → Diagnostics**. Upgrade from 0.4.1. If a DAC rejects a format, try a stereo PCM file at a rate the DAC supports. Record the model and USB identifiers before filing an issue. |
 | Meter says SHARED or DIRECT | Stop the current zone and start **USB Direct**. Select the Squeezebox USB zone in Roon and look for **USB** on the meter. |
-| USB playback stops | If the DAC was unplugged, arm USB again and wait for the silent check. If another app took audio focus, pause that app and press Play in your controller. See [background playback](#background-playback). |
+| USB playback stops | After unplugging, [connect the next DAC](#switch-dacs), wait for Ready and press Play. If another app took audio focus, pause that app and press Play in your controller. See [background playback](#background-playback). |
 | Checksum fails | Confirm EQ was off for the whole play. Check for resampling, DSP, volume leveling, a different master, a seek, a partial play or a second track in the log. A rate match by itself is insufficient. |
 
 ## Privacy and network use

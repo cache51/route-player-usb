@@ -1,3 +1,8 @@
 <resources>
     <string name="keep_usb_music">Keep USB music playing during notifications</string>
+    <string name="eq_by_model">Remember EQ by DAC model</string>
+    <string name="device_route">%1$s\u2002/\u2002%2$s</string>
+    <string name="usb_zone">%1$s\u2002·\u2002Squeezebox\u2002·\u2002USB Direct</string>
+    <string name="checking_model">%1$s    ·    %2$s kHz</string>
+    <string name="source_format">%1$s    ·    %2$d-bit    ·    %3$s kHz    ·    Stereo</string>
 </resources>

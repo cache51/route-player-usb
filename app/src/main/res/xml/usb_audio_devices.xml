@@ -1,0 +1,4 @@
+<resources>
+    <!-- AudioStreaming. UsbRoute also requires an isochronous OUT endpoint. -->
+    <usb-device class="1" subclass="2"/>
+</resources>

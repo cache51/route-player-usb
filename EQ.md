@@ -1,8 +1,14 @@
-# Tune your headphones with Route Player USB 0.7.1
+# Tune your headphones with Route Player USB 0.7.2
 
 Use **Simple** to start with a headphone preset and adjust it by ear. Use **Advanced** to edit individual filters. For an unchanged USB stream, leave EQ off. You can still edit, import and save presets.
 
 **USB Direct can send full-level sound.** Disconnect headphones, speakers and amplifiers during setup and checksum tests. Reduce the physical DAC volume before listening, changing presets or turning EQ off. Bypass can remove several decibels of attenuation at once.
+
+## Keep settings for each DAC
+
+The default EQ follows you across USB DACs. To keep separate settings, select **Remember EQ by DAC model** in the **USB Direct** dialog before tapping **Arm USB**. The first time you connect a new model, EQ starts bypassed. Open EQ after the silent check to adjust that model. Reconnecting it restores its settings. Saved named presets remain available on every model.
+
+Route Player uses the USB vendor and product IDs for these settings. Some DACs report the same IDs with different names, including the Questyle M18i and Sigma in our test profiles. They share one working EQ profile. For different tunings, save a named preset for each and select it after switching.
 
 ## Start here
 

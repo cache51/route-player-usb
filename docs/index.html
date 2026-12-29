@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0b0c">
   <meta name="referrer" content="no-referrer">
   <title>Route Player USB — Bit-perfect Roon playback and LMS for Android</title>
-  <meta name="description" content="Get bit-perfect Roon playback with a compatible USB DAC on Android without root. Inspect Signal Path, compare USB samples and tune your headphones with optional EQ. Also supports LMS.">
+  <meta name="description" content="Stream Roon or LMS to a USB DAC on Android without root. Switch DACs on the same zone, see the connected model and leave EQ off for bit-perfect playback.">
   <link rel="canonical" href="https://cache51.github.io/route-player-usb/">
   <meta property="og:title" content="Route Player USB — Roon and LMS on Android">
   <meta property="og:description" content="Stream Roon or Lyrion Music Server to a USB DAC on Android without root. Free and open source.">
@@ -20,10 +20,10 @@
   <link rel="icon" href="assets/route-player.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/touch-icon.png">
   <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=071">
+  <link rel="stylesheet" href="style.css?v=072">
   <script src="site.js" defer></script>
   <link rel="stylesheet" href="download.css">
-  <script type="module" src="download.js?v=071"></script>
+  <script type="module" src="download.js?v=072"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -64,10 +64,10 @@
         <div class="pitch">
           <div class="kicker"><svg aria-hidden="true"><use href="#i-wave"/></svg>USB Direct <span>/</span> No root required</div>
           <h1>Roon &amp; LMS<br><em>on Android.</em></h1>
-          <p>Stream Roon or <strong>Lyrion Music Server</strong> to your USB DAC. Leave EQ off for bit-perfect playback. Tap the gold light to see how your music reaches the DAC.</p>
+          <p>Stream Roon or <strong>Lyrion Music Server</strong> to your USB DAC. Leave EQ off for bit-perfect playback. Switch DACs without setting up your zone again.</p>
           <div class="actions">
-            <a class="btn primary build" href="https://github.com/cache51/route-player-usb/releases/download/v0.7.1/Route-Player-0.7.1.apk"><svg aria-hidden="true"><use href="#i-download"/></svg><span>Download APK<small>0.7.1</small></span></a>
-            <a class="btn outline notes build" href="#whats-new"><svg aria-hidden="true"><use href="#i-book"/></svg><span>What’s new<small>Version 0.7.1</small></span></a>
+            <a class="btn primary build" href="https://github.com/cache51/route-player-usb/releases/download/v0.7.2/Route-Player-0.7.2.apk"><svg aria-hidden="true"><use href="#i-download"/></svg><span>Download APK<small>0.7.2</small></span></a>
+            <a class="btn outline notes build" href="#whats-new"><svg aria-hidden="true"><use href="#i-book"/></svg><span>What’s new<small>Version 0.7.2</small></span></a>
           </div>
           <div class="version">Android 8.0+<i></i><span>6.5 MB</span><i></i><a href="#lms">LMS setup</a><i></i><a href="#setup">Roon setup</a></div>
           <a class="coffee-link" href="#support"><svg aria-hidden="true"><use href="#i-coffee"/></svg>Buy me a coffee</a>
@@ -87,12 +87,45 @@
     <section class="section wrap news" id="whats-new" aria-labelledby="news-title">
       <div class="kicker rule">Stable release</div>
       <div class="news-heading">
-        <h2 id="news-title">What’s new in <span>0.7.1</span></h2>
+        <h2 id="news-title">What’s new in <span>0.7.2</span></h2>
         <div class="news-links">
           <a class="text-link" href="https://github.com/cache51/route-player-usb/blob/main/CHANGELOG.md">Full changelog <svg aria-hidden="true"><use href="#i-out"/></svg></a>
-          <a class="text-link" href="https://github.com/cache51/route-player-usb/releases/tag/v0.7.1">GitHub release <svg aria-hidden="true"><use href="#i-out"/></svg></a>
+          <a class="text-link" href="https://github.com/cache51/route-player-usb/releases/tag/v0.7.2">GitHub release <svg aria-hidden="true"><use href="#i-out"/></svg></a>
         </div>
       </div>
+      <p class="intro swap-intro"><strong>Switch DACs on the same zone.</strong> Set up USB Direct once per session. The line under the meter shows the connected DAC’s name, or its USB IDs if the name is unavailable.</p>
+      <div class="steps swap-tour">
+        <article>
+          <a class="shot" href="screenshots/dac-m18i.png" aria-label="Enlarge the M18i playback screen">
+            <img src="screenshots/dac-m18i.png" width="1080" height="2400" loading="lazy" alt="Questyle M18i named below the green 48 kHz USB meter">
+            <svg aria-hidden="true"><use href="#i-zoom"/></svg>
+          </a>
+          <h3><span>01</span>Check the DAC name</h3>
+          <p>Here the M18i is playing at 48 kHz. Pause your music and turn down the next DAC before switching.</p>
+        </article>
+        <article>
+          <a class="shot" href="screenshots/dac-waiting.png" aria-label="Enlarge the waiting screen">
+            <img src="screenshots/dac-waiting.png" width="1080" height="2400" loading="lazy" alt="Roon zone active while Route Player waits for the next USB DAC">
+            <svg aria-hidden="true"><use href="#i-zoom"/></svg>
+          </a>
+          <h3><span>02</span>Swap the cable</h3>
+          <p>Leave USB Direct on. Unplugging stops the stream and keeps the Roon or LMS zone connected. Music stays off the phone speaker.</p>
+        </article>
+        <article>
+          <a class="shot" href="screenshots/dac-sigma.png" aria-label="Enlarge the Sigma ready screen">
+            <img src="screenshots/dac-sigma.png" width="1080" height="2400" loading="lazy" alt="Questyle Sigma now shown under the meter with the same zone ready for playback">
+            <svg aria-hidden="true"><use href="#i-zoom"/></svg>
+          </a>
+          <h3><span>03</span>Wait for Ready</h3>
+          <p>Allow USB access if Android asks. After the silent check, confirm the new name and hardware volume, then press Play.</p>
+        </article>
+      </div>
+      <p class="caption">Captured in the 0.7.2 release app on an Android emulator with simulated DAC and Roon connections. Tap a screen to enlarge it.</p>
+      <div class="news-links">
+        <a class="text-link" href="https://github.com/cache51/route-player-usb/blob/v0.7.2/README.md#switch-dacs">Switching and permissions</a>
+        <a class="text-link" href="screenshots/dac-retry.png">See Retry USB</a>
+      </div>
+      <h2 class="tuning">Follow the signal</h2>
       <div class="path-tour">
         <a class="shot" href="screenshots/signal-path.png" aria-label="Enlarge Signal Path during USB setup">
           <img src="screenshots/signal-path.png" width="1080" height="2400" loading="lazy" alt="USB setup with the gray Parametric EQ stage expanded while waiting for a DAC">
@@ -102,7 +135,7 @@
           <ul class="changes">
             <li>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1C13.3 9.1 14.9 10.7 23 12C14.9 13.3 13.3 14.9 12 23C10.7 14.9 9.1 13.3 1 12C9.1 10.7 10.7 9.1 12 1Z"/></svg>
-              <div><h3>Follow the signal</h3>
+              <div><h3>Open Signal Path</h3>
                 <p>Tap the gold light beside EQ. Expand each stage to see what Route Player receives, how it handles the audio and which output it uses.</p>
               </div>
             </li>
@@ -114,8 +147,8 @@
             </li>
             <li>
               <svg aria-hidden="true"><use href="#i-usb"/></svg>
-              <div><h3>Check the DAC connection</h3>
-                <p>During USB playback, check the sample rate, slot width, USB Audio Class and DAC name when available. Open Diagnostics for silent tests and transfer details.</p>
+              <div><h3>See what reaches the DAC</h3>
+                <p>Check the sample rate, slot width and USB Audio Class. Diagnostics keeps the last eight-rate test for each USB vendor and product ID pair.</p>
               </div>
             </li>
             <li>
@@ -126,12 +159,13 @@
             </li>
           </ul>
           <div class="news-links path-links">
-            <a class="text-link" href="https://github.com/cache51/route-player-usb/blob/v0.7.1/README.md#compare-a-track-on-android">Create a reference file <svg aria-hidden="true"><use href="#i-out"/></svg></a>
+            <a class="text-link" href="https://github.com/cache51/route-player-usb/blob/v0.7.2/README.md#compare-a-track-on-android">Create a reference file <svg aria-hidden="true"><use href="#i-out"/></svg></a>
             <a class="text-link" href="screenshots/signal-path-sony.png">View on Walkman</a>
           </div>
         </div>
       </div>
       <h2 class="tuning">Tune your headphones</h2>
+      <p class="intro">EQ stays shared by default. Turn on <strong>Remember EQ by DAC model</strong> in USB Direct to restore settings when a DAC returns. Each new model starts with EQ off. DACs with matching USB IDs share a profile.</p>
       <p class="intro">Start with one of 6,033 offline AutoEq profiles or import GraphWorks filters as Equalizer APO text. Use Simple for tone controls or Advanced for individual bands, tilt and separate left and right adjustments.</p>
       <div class="steps eq-tour">
         <article>
@@ -159,10 +193,10 @@
           <p>Tap Save and give your preset a name. Open My presets to load it again. Lower the DAC volume before bypassing EQ.</p>
         </article>
       </div>
-      <p class="caption">Screenshots from 0.7.1 on an Android emulator. EQ processes USB Direct audio locally, after Roon’s Signal Path.</p>
+      <p class="caption">EQ screenshots from 0.7.1 on an Android emulator. EQ processes USB Direct audio locally, after Roon’s Signal Path.</p>
       <div class="news-links eq-links">
-        <a class="text-link" href="https://github.com/cache51/route-player-usb/blob/v0.7.1/EQ.md">Read the EQ guide <svg aria-hidden="true"><use href="#i-out"/></svg></a>
-        <a class="text-link" href="https://github.com/cache51/route-player-usb/blob/v0.7.1/VERIFICATION.md">See the M18i test results <svg aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a class="text-link" href="https://github.com/cache51/route-player-usb/blob/v0.7.2/EQ.md">Read the EQ guide <svg aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a class="text-link" href="https://github.com/cache51/route-player-usb/blob/v0.7.2/VERIFICATION.md">See the M18i test results <svg aria-hidden="true"><use href="#i-out"/></svg></a>
       </div>
     </section>
     <section class="section wrap cols lms" id="lms" aria-labelledby="lms-title">
@@ -170,7 +204,7 @@
         <div class="kicker rule">LMS setup</div>
         <h2 id="lms-title">Play from Lyrion Music Server</h2>
         <p class="intro">Choose music in your usual LMS controller. Route Player receives it over SlimProto on your local network. You can use the phone’s headphone jack or connect a USB DAC.</p>
-        <a class="text-link" href="https://github.com/cache51/route-player-usb/blob/v0.7.1/LMS.md">LMS setup and test results</a>
+        <a class="text-link" href="https://github.com/cache51/route-player-usb/blob/v0.7.2/LMS.md">LMS setup and test results</a>
       </div>
       <div>
         <p class="precaution"><strong>Turn down the hardware volume first.</strong> Keep headphones off your ears. Disconnect speakers, headphones and amplifiers from the DAC during setup.</p>
@@ -232,7 +266,7 @@
           <p>Plug in the DAC and allow USB access. In Roon, open Settings → Audio, then enable and select <strong>Route Player USB</strong> under Squeezebox.</p>
         </article>
       </div>
-      <p class="caption">Android emulator screenshots from 0.7.1. The last screen shows the local USB check.</p>
+      <p class="caption">Android emulator screenshots from 0.7.2. The last screen shows USB Direct waiting for a DAC in local mode.</p>
       <a class="text-link" href="https://github.com/cache51/route-player-usb#set-up-roon-playback">Full setup and playback settings <svg aria-hidden="true"><use href="#i-out"/></svg></a>
     </section>
     <section class="section band" id="compatibility">
@@ -264,22 +298,24 @@
         <details><summary>How can I verify the samples?</summary><p>The gold light opens Signal Path. A green check confirms a full-track match against the reference you supplied. The comparison covers decoded samples and completed USB transfers. In the <a href="#demo">Galaxy Z Fold7 demo</a>, the entire 30-second track matched at 48 kHz. This check ends at the USB host. It cannot measure processing inside the DAC.</p><a class="text-link" href="https://github.com/cache51/route-player-usb#verify-bit-perfect-playback">Run the checksum test <svg aria-hidden="true"><use href="#i-out"/></svg></a></details>
         <details><summary>How do I check for updates?</summary><p>Scroll to the bottom of the player and tap <strong>Check for updates</strong>. The app checks GitHub for newer stable versions only when you ask. You choose whether to open GitHub and install an update.</p></details>
         <details><summary>Does EQ work offline?</summary><p>Yes. The built-in catalog and saved presets work without internet access. Opening AutoEq can refresh the list from GitHub. Selecting a model can request its filter file. Searches and custom tunings stay on your device. Playback from Roon or LMS still needs a connection to your server.</p></details>
-        <details><summary>Is LMS playback bit-perfect?</summary><p>With LMS 9.1.1, all 1,257,000 stereo frames from three test tracks matched the source at the point where the app handed audio to Android. Android’s shared output can still resample. We haven’t verified the headphone jack or completed USB transfers with LMS.</p><a class="text-link" href="https://github.com/cache51/route-player-usb/blob/v0.7.1/LMS.md">Read the LMS test results</a></details>
+        <details><summary>Is LMS playback bit-perfect?</summary><p>With LMS 9.1.1, all 1,257,000 stereo frames from three test tracks matched the source at the point where the app handed audio to Android. Android’s shared output can still resample. We haven’t verified the headphone jack or completed USB transfers with LMS.</p><a class="text-link" href="https://github.com/cache51/route-player-usb/blob/v0.7.2/LMS.md">Read the LMS test results</a></details>
         <details><summary>Do I need a Roon account?</summary><p>You can use <a href="#lms">Lyrion Music Server</a> without Roon. You can also play local files without a server. Roon playback requires Roon Server and a subscription. Control it from any Roon remote on your network.</p></details>
         <details><summary>Is this Roon Ready or compatible with ARC?</summary><p>This independent, experimental endpoint uses Roon’s Squeezebox compatibility feature. It has no Roon Ready certification, RAAT or ARC integration. Roon does not officially support software Squeezebox receivers.</p></details>
         <details><summary>Can I switch apps while listening?</summary><p>Yes. Leave Route Player running with <strong>Keep USB music playing during notifications</strong> on to continue through ordinary alerts. On Samsung phones a separate silent Android track helps keep USB playback active. Calls or other media can still interrupt playback. <a href="https://github.com/cache51/route-player-usb#background-playback">Check background playback settings</a>.</p></details>
         <details><summary>Does it change audio for other apps?</summary><p>No. USB Direct handles playback within Route Player only. Other music apps use their own audio routes. End USB Direct before using the DAC in another app.</p></details>
+        <details><summary>Why does Android ask for USB access again?</summary><p>Temporary USB permission expires when you unplug the DAC. Choose <strong>Always</strong> for Route Player if Android offers it. If you declined or the silent check failed, tap <strong>Retry USB</strong> with the DAC connected. Your zone stays open.</p></details>
+        <details><summary>Can two DACs share the same EQ settings?</summary><p>Yes. Shared EQ is the default. Even with model-specific settings on, DACs that report the same USB vendor and product IDs share a profile. Our Questyle M18i and Sigma profiles both use 20b1:307c. Save a named preset for each if you prefer different tunings.</p></details>
         <details><summary>What if my DAC isn’t recognized?</summary><p>Check the USB data cable, DAC input mode and Android permission. Some devices need more power than a phone can provide. Route Player stops if it cannot preserve the sample rate or bit depth. Native DSD, DoP and multichannel audio are unsupported.</p></details>
       </div>
     </section>
     <section class="download band" id="download">
       <div class="wrap">
-        <div><h2>Get Route Player USB</h2><p>Install 0.7.1 over your existing official APK to keep your presets and settings. Check the installed version under Signal Path → Diagnostics.</p>
+        <div><h2>Get Route Player USB</h2><p>Install 0.7.2 (build 26) over your existing official APK to keep your presets and settings. Check the build under Signal Path → Diagnostics.</p>
           <p class="privacy" id="privacy" hidden><span id="privacy-note"></span> <button id="exclude" type="button">Exclude this browser</button></p>
         </div>
         <div class="builds">
-          <div><a class="btn primary build" href="https://github.com/cache51/route-player-usb/releases/download/v0.7.1/Route-Player-0.7.1.apk"><svg aria-hidden="true"><use href="#i-download"/></svg><span>Download APK<small>0.7.1</small></span></a>
-            <a class="sums" href="https://github.com/cache51/route-player-usb/releases/download/v0.7.1/SHA256SUMS">SHA-256 checksums</a></div>
+          <div><a class="btn primary build" href="https://github.com/cache51/route-player-usb/releases/download/v0.7.2/Route-Player-0.7.2.apk"><svg aria-hidden="true"><use href="#i-download"/></svg><span>Download APK<small>0.7.2</small></span></a>
+            <a class="sums" href="https://github.com/cache51/route-player-usb/releases/download/v0.7.2/SHA256SUMS">SHA-256 checksums</a></div>
         </div>
       </div>
     </section>

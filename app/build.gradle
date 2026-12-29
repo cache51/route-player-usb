@@ -7,8 +7,8 @@ android {
         applicationId 'dev.routelab.direct'
         minSdk 26
         targetSdk 34
-        versionCode 24
-        versionName '0.7.1'
+        versionCode 26
+        versionName '0.7.2'
     }
     sourceSets {
         main.jniLibs.srcDirs = ["$buildDir/wired"]
@@ -34,4 +34,7 @@ tasks.register('buildWired', Exec) {
     commandLine 'sh','tools/build-native.sh',android.sdkDirectory,'native/renderer.cpp',target
 }
 preBuild.dependsOn(buildWired)
-dependencies { testImplementation 'junit:junit:4.13.2' }
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.mockito:mockito-core:5.17.0'
+}

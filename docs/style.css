@@ -124,6 +124,10 @@ h1 em {
 .news-heading h2,.news-links .text-link,.changes h3 { margin:0 }
 .news-heading span,.changes svg { color:var(--gold) }
 .news-links { gap:10px 26px }
+.news-heading + .swap-intro { max-width:74ch; margin:0 0 34px }
+.swap-intro strong { color:var(--gold); font-weight:600 }
+.swap-tour .shot img { width:min(75%,240px) }
+.tuning + .path-tour { margin-top:32px }
 .path-tour { display:grid; grid-template-columns:minmax(270px, 4fr) 6fr; gap:clamp(30px,5.5vw,92px); align-items:center }
 .path-tour .shot img { width:min(80%,292px) }
 .path-tour .path-links { margin-top:24px; padding-left:44px }

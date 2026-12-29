@@ -1,4 +1,4 @@
-import {channel, excluded, sources} from './transfer.js?v=071';
+import {channel, excluded, sources} from './transfer.js?v=072';
 
 const profile = 'route-player:website';
 const api = 'https://route-player-usb-downloads.cache501.chatgpt.site/v1/';

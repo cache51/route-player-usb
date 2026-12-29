@@ -12,7 +12,14 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
 public final class FocusPlayback implements SlimClient.Host {
     private final CountDownLatch acquired = new CountDownLatch(1);
     public void status(String text) {}
-    public void trace(String text) {}
+    private Runnable duringStart;
+    public void trace(String text) {
+        if(text.equals("Stream request") && duringStart!=null){
+            Runnable swap=duringStart;
+            duringStart=null;
+            swap.run();
+        }
+    }
     public void disconnected(String why) { throw new AssertionError(why); }
     public int acquire() { acquired.countDown(); return 0; }
     public void released() { throw new AssertionError(); }
@@ -75,9 +82,22 @@ public final class FocusPlayback implements SlimClient.Host {
                         if(scenario==1){
                             handle.invoke(client,"strmq".getBytes(US_ASCII));
                             expect(in,"STMf");
-                        }else{
+                        }else if(scenario==2){
                             client.interruptStream();
                             expect(in,"STMn");
+                        }else{
+                            // Remove the DAC during a focus hold. Reject requests
+                            // during the gap and one spanning a complete swap.
+                            client.suspendOutput();
+                            expect(in,"STMn");
+                            handle.invoke(client,stream);
+                            expect(in,"STMn");
+                            client.allowOutput();
+                            duringStart=()->{client.suspendOutput();client.allowOutput();};
+                            handle.invoke(client,stream);
+                            expect(in,"STMn");
+                            handle.invoke(client,"strmu".getBytes(US_ASCII));
+                            expect(in,"STMr");
                         }
                         client.holdForFocus(false);
                         assert !acquired.await(100,TimeUnit.MILLISECONDS) : "stopped track restarted";
@@ -85,12 +105,22 @@ public final class FocusPlayback implements SlimClient.Host {
                     assert !client.waitingForFocus();
                     handle.invoke(client,"strmt".getBytes(US_ASCII));
                     expect(in,"STMt");
+                    if(scenario==3){
+                        // Same control connection. Only a new Play starts a request.
+                        stream[5]='1';
+                        handle.invoke(client,stream);
+                        try(Socket next=socket.accept()){
+                            next.getOutputStream().write("HTTP/1.0 200 OK\r\nContent-Length: 8\r\n\r\n".getBytes(US_ASCII));
+                            assert acquired.await(1,TimeUnit.SECONDS):"fresh play blocked";
+                            expect(in,"STMn");
+                        }
+                    }
                 }
             }
         }
     }
     public static void main(String[] args) throws Exception {
         for(SlimClient.Server server:SlimClient.Server.values())
-            for(int i=0;i<3;i++)new FocusPlayback().exercise(server,i);
+            for(int i=0;i<4;i++)new FocusPlayback().exercise(server,i);
     }
 }

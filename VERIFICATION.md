@@ -4,7 +4,9 @@
 
 **Hardware test** · Route Player USB 0.7.0-beta1 (build 21), December 26, 2026
 
-**Current release** · [0.7.1 (build 24)](https://github.com/cache51/route-player-usb/releases/tag/v0.7.1) adds [on-device comparison](README.md#compare-a-track-on-android). Build 24 was installed and its interface checked on both devices. Its comparison logic passed a replay of the recorded hashes on an Android emulator. The four native libraries and 18 bundled assets match the previous 0.7.0 release byte for byte. No new physical DAC run was performed for 0.7.1.
+**Current release** · [0.7.2 (build 26)](https://github.com/cache51/route-player-usb/releases/tag/v0.7.2) adds [DAC switching and name display](README.md#switch-dacs). The APK retrieved from each device after installation matched the release file byte for byte. Both devices opened the app. An emulator displayed the change from M18i to Sigma with simulated connections. Automated tests exercised permission denial, stale callbacks, matching USB IDs and Roon/LMS stream interruption. No new physical DAC swap or full-track measurement was performed for this release.
+
+**Previous release** · [0.7.1 (build 24)](https://github.com/cache51/route-player-usb/releases/tag/v0.7.1) adds [on-device comparison](README.md#compare-a-track-on-android). Build 24 was installed and its interface checked on both devices. Its comparison logic passed a replay of the recorded hashes on an Android emulator. The four native libraries and 18 bundled assets match the previous 0.7.0 release byte for byte. No new physical DAC run was performed for 0.7.1.
 
 **Previous release** · [0.7.0 (build 22)](https://github.com/cache51/route-player-usb/releases/tag/v0.7.0) was built after these plays. The four native libraries and all bundled assets in the two APKs matched byte for byte. The stable build updates Android version metadata, the EQ help version and the SlimProto firmware label. The physical playback results below apply to build 21.
 

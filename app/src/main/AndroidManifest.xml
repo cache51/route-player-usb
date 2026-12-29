@@ -14,6 +14,12 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Android can remember the user's preferred handler and grant access on attach. -->
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"/>
+            </intent-filter>
+            <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/usb_audio_devices"/>
         </activity>
         <activity android:name=".EqActivity" android:exported="false"/>
         <service android:name=".Playback" android:exported="false" android:foregroundServiceType="mediaPlayback"/>

@@ -21,31 +21,48 @@ final class UsbRoute implements Closeable {
     private final UsbManager manager;
     private final Handler main;
     private final ExecutorService audit=Executors.newSingleThreadExecutor();
-    private final Runnable ready,detached;
+    private final Runnable ready,detached,changed;
+    private final SharedPreferences models;
     private volatile UsbDevice device;
     private volatile LocalServerSocket server;
     private volatile String address;
-    private boolean asking;
+    private String request;
+    private boolean known,settling,declined;
+    private static final String TOKEN="request";
+    boolean familiar(){return known;}
+    boolean awaitingPermission(){return request!=null;}
+    private boolean same(UsbDevice d){
+        UsbDevice current=device;
+        return current!=null && current.equals(d) && current.getVendorId()==d.getVendorId()
+                && current.getProductId()==d.getProductId();
+    }
     boolean armed,checking,validated;
     String problem="",autoServer="";
     private final BroadcastReceiver receiver=new BroadcastReceiver(){
         @Override public void onReceive(Context c,Intent i){
-            if(!armed || device==null)return;
-            if(ACTION.equals(i.getAction()) && asking){
-                asking=false;
-                if(manager.hasPermission(device))authorize();
-                else fail("USB access declined. Cancel USB and try again.");
+            if(!armed)return;
+            if(ACTION.equals(i.getAction())){
+                // A late result must never authorize or reject the next attachment.
+                if(request==null || !request.equals(i.getStringExtra(TOKEN)))return;
+                request=null;
+                declined=true;
+                scan(); // Re-enumerate and ask Android for the actual permission.
             }else if(UsbManager.ACTION_USB_DEVICE_DETACHED.equals(i.getAction())){
                 UsbDevice lost=i.getParcelableExtra(UsbManager.EXTRA_DEVICE);
-                if(lost!=null && device.equals(lost))fail("DAC disconnected. Playback stopped.");
+                if(same(lost))removed();
+                schedule(350);
+            }else if(UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(i.getAction())){
+                schedule(250);
             }
         }
     };
-    UsbRoute(Context c,Handler h,Runnable ready,Runnable lost) {
-        context=c;main=h;this.ready=ready;detached=lost;
+    UsbRoute(Context c,Handler h,Runnable ready,Runnable lost,Runnable changed) {
+        context=c;main=h;this.ready=ready;detached=lost;this.changed=changed;
+        models=c.getSharedPreferences("usb-models",Context.MODE_PRIVATE);
         manager=c.getSystemService(UsbManager.class);
         IntentFilter filter=new IntentFilter(ACTION);
         filter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
+        filter.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
         if(Build.VERSION.SDK_INT>=33)c.registerReceiver(receiver,filter,Context.RECEIVER_NOT_EXPORTED);
         else registerLegacy(c,filter);
     }
@@ -82,13 +99,20 @@ final class UsbRoute implements Closeable {
     String productName(){
         UsbDevice d=device;
         if(d==null)return "";
-        String model=d.getProductName();
-        if(model==null || model.trim().isEmpty())return label();
-        String maker=d.getManufacturerName();
-        if(maker==null || maker.trim().isEmpty() ||
-                model.toLowerCase(java.util.Locale.ROOT).contains(maker.toLowerCase(java.util.Locale.ROOT)))
+        // Read the attached device. Different DACs can share the same USB IDs.
+        String model=descriptor(d.getProductName()),maker=descriptor(d.getManufacturerName());
+        if(model.isEmpty() || model.equalsIgnoreCase("USB DAC") || model.equalsIgnoreCase("USB Audio") ||
+                model.equalsIgnoreCase("USB Audio Device")){
+            return (maker.isEmpty()?"USB DAC":maker)+" · "+label();
+        }
+        if(maker.isEmpty() || model.toLowerCase(java.util.Locale.ROOT).contains(maker.toLowerCase(java.util.Locale.ROOT)))
             return model;
         return maker+" "+model;
+    }
+    private static String descriptor(String text){
+        if(text==null)return "";
+        String value=text.replace('\n',' ').replace('\r',' ').replace('\t',' ').trim();
+        return value.equalsIgnoreCase("unknown") || value.equalsIgnoreCase("null")?"":value;
     }
     String label(){
         UsbDevice d=device;
@@ -106,26 +130,91 @@ final class UsbRoute implements Closeable {
         for(int i=0;i<d.getInterfaceCount();i++)if(audioOutput(d.getInterface(i)))return true;
         return false;
     }
+    private void schedule(long delay){
+        main.removeCallbacks(poll);
+        if(armed)main.postDelayed(poll,delay);
+    }
+    // Some hosts report audio route changes before delivering the USB broadcasts.
+    // Check the physical list after it settles, without polling throughout music.
+    void recheckDevices(){
+        if(armed && (checking || validated || !problem.isEmpty()))schedule(400);
+    }
+    void retry(){
+        if(!armed || problem.isEmpty())return;
+        problem="";declined=false;
+        scan();
+        changed.run();
+    }
+    private void removed(){
+        event("DETACH "+label());
+        clearDevice();
+        detached.run();
+    }
+    private void clearDevice(){
+        device=null;request=null;problem="";
+        known=settling=declined=checking=validated=false;
+        closeServer();
+        EqSession.selectModel(context,"");
+    }
     private void scan(){
-        if(!armed || device!=null || !problem.isEmpty())return;
+        main.removeCallbacks(poll);
+        if(!armed)return;
         if(manager==null){fail("USB host mode unavailable.");return;}
         try{
             UsbDevice match=null;
+            int outputs=0;
+            boolean present=false;
             for(UsbDevice d:manager.getDeviceList().values()){
-                if(audioDevice(d)){
-                    if(match!=null){fail("Connect only one USB audio output.");return;}
-                    match=d;
-                }
+                if(!audioDevice(d))continue;
+                if(same(d))present=true;
+                match=d;outputs++;
             }
-            if(match==null){main.postDelayed(poll,700);return;}
-            device=match;
-            event("ATTACH "+label());
-            if(manager.hasPermission(match)){authorize();return;}
-            asking=true;
-            PendingIntent p=PendingIntent.getBroadcast(context,37,new Intent(ACTION).setPackage(context.getPackageName()),
-                    PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-            manager.requestPermission(match,p);
+            if(device!=null && !present)removed();
+            if(device==null){
+                if(outputs>1){
+                    if(problem.isEmpty())fail("Connect only one USB audio output.");
+                    schedule(1000);return;
+                }
+                if(!problem.isEmpty()){problem="";changed.run();}
+                if(match==null){schedule(800);return;}
+                device=match;
+                known=models.getBoolean(label(),false);
+                event("ATTACH "+label()+(known?" KNOWN":" NEW"));
+                settling=true;
+                changed.run();
+            }
+            if(checking || validated){
+                if(!manager.hasPermission(device))fail("USB access expired. Tap Retry USB.");
+                return;
+            }
+            // Model history is a UI preference only. A fresh grant is required
+            // even for another unit with identical USB vendor and product IDs.
+            if(manager.hasPermission(device)){
+                if(problem.isEmpty() || declined){
+                    request=null;problem="";declined=settling=false;
+                    authorize();
+                }
+                return;
+            }
+            if(!problem.isEmpty())return;
+            if(declined){fail("USB access declined. Tap Retry USB to allow access.");return;}
+            if(request==null){
+                // Give Android's default USB handler a chance to grant access first.
+                if(settling){settling=false;schedule(1500);return;}
+                request=UUID.randomUUID().toString();
+                Intent intent=new Intent(ACTION).setPackage(context.getPackageName()).putExtra(TOKEN,request);
+                PendingIntent p=PendingIntent.getBroadcast(context,37,intent,
+                        PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_CANCEL_CURRENT);
+                manager.requestPermission(device,p);
+                changed.run();
+            }
+            schedule(1000);
         }catch(RuntimeException e){fail("Cannot request USB access. "+e.getClass().getSimpleName());}
+    }
+    void checked(){
+        checking=false;validated=true;
+        if(!known)models.edit().putBoolean(label(),true).apply();
+        EqSession.selectModel(context,label());
     }
     private void authorize(){
         try{
@@ -139,8 +228,8 @@ final class UsbRoute implements Closeable {
             ready.run();
         }catch(IOException e){fail("USB renderer socket unavailable.");}
     }
-    private void fail(String why){
-        problem=why;validated=checking=asking=false;
+    void fail(String why){
+        problem=why;validated=checking=false;request=null;
         event("STOP "+why);
         closeServer();
         detached.run();
@@ -151,10 +240,9 @@ final class UsbRoute implements Closeable {
         if(old!=null)try{old.close();}catch(IOException ignored){}
     }
     void off(){
-        armed=checking=validated=asking=false;
-        device=null;problem=autoServer="";
+        armed=false;autoServer="";
         main.removeCallbacks(poll);
-        closeServer();
+        clearDevice();
     }
     @Override public void close(){
         off();
@@ -174,7 +262,7 @@ final class UsbRoute implements Closeable {
     private void lease(LocalSocket socket,UsbDevice d)throws IOException{
         OutputStream out=socket.getOutputStream();
         UsbInterface ac=null,as=null;
-        if(!manager.hasPermission(d)){out.write(2);return;}
+        if(device!=d || !manager.hasPermission(d)){out.write(2);return;}
         UsbDeviceConnection link=manager.openDevice(d);
         if(link==null){out.write(3);return;}
         boolean control=false,stream=false;

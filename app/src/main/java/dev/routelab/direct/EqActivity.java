@@ -48,6 +48,7 @@ public final class EqActivity extends Activity {
     private boolean locked,binding;
     private final Runnable rateWatch=new Runnable(){
         public void run(){
+            if(profileChanged())return;
             if(rate!=EqSession.liveRate)refresh();
             graph.postDelayed(this,500);
         }
@@ -337,7 +338,14 @@ public final class EqActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle b){
         super.onSaveInstanceState(b);b.putInt("index",index);
     }
-    @Override protected void onResume(){super.onResume();if(graph!=null){refresh();graph.postDelayed(rateWatch,500);}}
+    private boolean profileChanged(){
+        if(prefs==EqSession.prefs(this))return false;
+        // onPause writes outstanding edits to the old working copy only.
+        android.widget.Toast.makeText(this,"DAC changed. Reopen EQ for this output.",android.widget.Toast.LENGTH_SHORT).show();
+        finish();
+        return true;
+    }
+    @Override protected void onResume(){super.onResume();if(graph!=null && !profileChanged()){refresh();graph.postDelayed(rateWatch,500);}}
     @Override protected void onPause(){
         graph.removeCallbacks(rateWatch);graph.removeCallbacks(write);write.run();super.onPause();
     }

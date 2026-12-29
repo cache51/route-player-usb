@@ -47,6 +47,13 @@ final class SlimClient implements Runnable, Closeable {
     private DataOutputStream writer;
     private volatile boolean closed;
     private volatile Song current;
+    // A stream command that straddles a DAC swap belongs to the old output.
+    private volatile Object outputTicket=new Object();
+    void suspendOutput(){
+        outputTicket=null;
+        interruptStream();
+    }
+    void allowOutput(){outputTicket=new Object();}
     private volatile boolean fixed;
     private boolean receivedGain;
 
@@ -177,6 +184,7 @@ final class SlimClient implements Runnable, Closeable {
         } catch(RejectedExecutionException ignored) { /* receiver already closed */ }
     }
     private void handle(byte[] b) throws IOException {
+        Object ticket=outputTicket;
         String cmd=new String(b,0,4,US_ASCII);
         ByteBuffer packet=ByteBuffer.wrap(b);
         Song s=current;
@@ -213,9 +221,11 @@ final class SlimClient implements Runnable, Closeable {
                 // Roon's established flush/start ordering on its own profile.
                 status(server==Server.LMS?"STMc":"STMf",0);
                 if(!fixed) {status("STMn",0);host.status(volumeHint());return;}
+                if(ticket==null || ticket!=outputTicket){status("STMn",0);return;}
                 try {
                     Song next=new Song(b);
                     current=next;
+                    if(ticket!=outputTicket){next.stop();status("STMn",0);return;}
                     if(server==Server.ROON)status("STMc",0);
                     jobs.execute(next);
                 } catch(IOException e){status("STMn",0);host.status(e.getMessage());}

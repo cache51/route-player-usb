@@ -84,15 +84,42 @@ public final class Playback extends Service {
         stopPlayback();
         proof=usbRecord="";
         message="Connect your USB DAC and allow access";
-        lastTest=getSharedPreferences("status",MODE_PRIVATE).getString("usb","");
+        lastTest="";
         usb.arm(ip);
         // Let the user configure this endpoint while the Mac still occupies USB-C.
         // acquire() refuses a stream unless the silent DAC check has passed.
         if(!ip.isEmpty() && !usbBoot && usb.problem.isEmpty())connect(ip);
         update();
     }
+    private void usbLost(){
+        // Retire only the renderer. The zone, control socket and user-selected
+        // server stay alive, with no route back to the Android media mixer.
+        if(receiver!=null)receiver.suspendOutput();
+        cancel();
+        if(usbBoot){item=beforeCheck;frame=checkFrame;usbBoot=false;}
+        if(testing){testing=false;frame=0;}
+        if(receiver!=null){
+            frame=0;
+            item=new Item(zoneName(),null,new String[]{"INFO","PCM","44100","16","0"});
+        }
+        networkPaused=false;
+        completed=null;streamHash=null;
+        proof=usbRecord=usbClass=sampleFormat=lastTest="";
+        nominalClock=fixedUsbRate=false;
+        outputRate=containerBits=0;
+        message=usb.problem.isEmpty()?"Waiting for USB DAC":usb.problem;
+        if(receiver!=null){
+            if(focused)audio.abandonAudioFocusRequest(focus);
+            focused=false;
+            publish();
+        }else{
+            releasePlayback();
+            session.setActive(false);
+        }
+        update();
+    }
     private void usbCheck(){
-        if(playing||loading){disableUsb();return;}
+        if(playing||loading){usb.fail("Player busy. Retry when playback stops.");return;}
         beforeCheck=item;checkFrame=frame;
         item=fixture(0);frame=0;usbBoot=true;
         play();
@@ -248,6 +275,7 @@ public final class Playback extends Service {
         }else id=android.util.Base64.decode(key,2);
         Zone zone=new Zone();
         receiver=zone.client=new SlimClient(zone,address,id,getApplicationInfo().nativeLibraryDir+"/libwired.so",zoneName(),type);
+        if(usb.armed && !usb.validated)receiver.suspendOutput();
         zone.address=address;
         publish();
         update();
@@ -258,8 +286,13 @@ public final class Playback extends Service {
         if(r==null)return;
         receiver=null;
         if(usb.armed)usb.event("DISCONNECT "+text);
-        if(usbBoot){usbBoot=usb.checking=false;cancel();}
+        usb.autoServer="";
         r.close();
+        if(usbBoot){
+            // Losing the server during the check must not strand USB setup.
+            beforeCheck=previous;checkFrame=previousFrame;
+            publish();update();return;
+        }
         item=previous;
         proof="";
         frame=previousFrame;
@@ -272,9 +305,19 @@ public final class Playback extends Service {
     private final class Zone implements SlimClient.Host {
         SlimClient client;
         String address;
+        // SlimClient serializes its stream workers. Capture the service generation
+        // before posting, so a release from a retired worker cannot stop a new check.
+        private int streamGeneration;
+        private void applyStream(Runnable r){
+            int token=streamGeneration;
+            apply(()->{if(token==generation)r.run();});
+        }
         private void apply(Runnable r){main.post(()->{if(receiver==client)r.run();});}
         @Override public void trace(String s){Log.i("ZoneCheck",s);if(usb.armed)usb.event("ZONE "+s);}
-        @Override public void configure(ProcessBuilder b,int route)throws IOException{configureUsb(b,route);}
+        @Override public void configure(ProcessBuilder b,int route)throws IOException{
+            configureUsb(b,route);
+            if(streamGeneration!=generation)throw new IOException("Output changed");
+        }
         @Override public void status(String text){
             apply(()->{
                 if(usb.armed)usb.event("STATE "+text);
@@ -287,8 +330,10 @@ public final class Playback extends Service {
         }
         @Override public void disconnected(String text){apply(()->disconnect(text));}
         @Override public int acquire(){
+            int token=generation;
             java.util.concurrent.FutureTask<Integer> task=new java.util.concurrent.FutureTask<>(()->{
-                if(receiver!=client || wired()==0 || (usb.armed && !usb.validated))return 0;
+                if(token!=generation || receiver!=client || wired()==0 || (usb.armed && !usb.validated))return 0;
+                streamGeneration=token;
                 wiredId=wired();
                 if(!focused)focused=audio.requestAudioFocus(focus)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
                 if(!focused)return 0;
@@ -308,7 +353,7 @@ public final class Playback extends Service {
 
         }
         @Override public void released(){
-            apply(()->{
+            applyStream(()->{
                 if(focused)audio.abandonAudioFocusRequest(focus);
                 focused=playing=direct=shared=networkPaused=false;
                 if(proof.isEmpty())frame=0;
@@ -317,7 +362,7 @@ public final class Playback extends Service {
         }
         @Override public void event(String line){
             String[] a=line.split(" ");
-            apply(()->{
+            applyStream(()->{
                 if(wiredId==UsbRoute.ID)recordUsb(line);
                 switch(a[0]){
                     case "INFO" -> {item=new Item(zoneName(),null,a);frame=0;}
@@ -346,6 +391,7 @@ public final class Playback extends Service {
     }
 
     private void recheck() {
+        if(usb.armed)usb.recheckDevices();
         if(receiver!=null && !usb.armed && wired()==0){disconnect("Headphones disconnected.");return;}
         if (playing && wiredId!=wired()) pause("Headphone route changed.");
         else update();
@@ -389,11 +435,7 @@ public final class Playback extends Service {
     @Override public void onCreate() {
         super.onCreate();
         audio=getSystemService(AudioManager.class);
-        usb=new UsbRoute(this,main,this::usbCheck,()->{
-            if(receiver!=null || playing)pause(usb.problem);
-            message=usb.problem;
-            update();
-        });
+        usb=new UsbRoute(this,main,this::usbCheck,this::usbLost,this::update);
         cache=new File(getCacheDir(),"selected.audio");
         cache.delete();
         item=fixture(0);
@@ -492,6 +534,7 @@ public final class Playback extends Service {
         loading=false;
     }
     void pause(String why) {
+        if(usbBoot){usb.fail(why.isEmpty()?"Silent check stopped.":why);return;}
         if(receiver!=null){disconnect(why);return;}
         if (!playing) return;
         if (testing) {
@@ -499,13 +542,14 @@ public final class Playback extends Service {
             why=why.isEmpty()?"Rate test stopped.":why;
             frame=0;
         }
-        if(usbBoot){usbBoot=false;usb.checking=false;item=beforeCheck;frame=checkFrame;}
         cancel();
         message=why;
         releasePlayback();
         update();
     }
     void stopPlayback() {
+        usb.autoServer="";
+        if(usbBoot)pause("");
         if(receiver!=null){disconnect(receiver.server.label+" disconnected");return;}
         pause("");
         frame=0;
@@ -572,8 +616,7 @@ public final class Playback extends Service {
             // Only retry the silent preflight. A real track never changes rate.
             cancel();item=fixture(1);frame=0;play();return;
         }
-        if(usbBoot && receiver!=null){disconnect(reason);return;}
-        if(usbBoot){usbBoot=false;usb.checking=false;item=beforeCheck;frame=checkFrame;}
+        if(usbBoot){usb.fail(reason);return;}
         testing=false;
         cancel();
         releasePlayback();
@@ -626,6 +669,7 @@ public final class Playback extends Service {
         ProcessBuilder builder=new ProcessBuilder(getApplicationInfo().nativeLibraryDir+"/libwired.so",operation,file.getAbsolutePath());
         java.util.Collections.addAll(builder.command(),args);
         if(!inspect)configureUsb(builder,Integer.parseInt(args[1]));
+        if(token!=generation)return;
         Process proc=builder.redirectErrorStream(true).start();
         child=proc;
         String error=null,digest=null;
@@ -712,12 +756,14 @@ public final class Playback extends Service {
                     !hash.equals(silentHash(item.length*4))){
                 fail("USB silence verification failed.");return;
             }
-            usbBoot=usb.checking=false;usb.validated=true;
+            usbBoot=false;usb.checked();
+            lastTest=getSharedPreferences("status",MODE_PRIVATE).getString("usb-"+usb.label(),"");
             usb.event("SILENCE_OK "+usbRecord);
             item=beforeCheck;frame=checkFrame;proof=usbInfo();message="USB Direct ready · "+khz(outputRate)+" kHz checked";
             if(receiver!=null){
                 if(focused)audio.abandonAudioFocusRequest(focus);
                 focused=false;
+                receiver.allowOutput();
                 message="Ready · Play on "+zoneName();
                 publish();update();return;
             }
@@ -738,7 +784,7 @@ public final class Playback extends Service {
             }
             testing=false;
             lastTest=String.join("\n",passed)+"\nBuffer underruns    "+underruns;
-            getSharedPreferences("status",MODE_PRIVATE).edit().putString(usb.armed?"usb":SONY?"last":"shared",lastTest).apply();
+            getSharedPreferences("status",MODE_PRIVATE).edit().putString(usb.armed?"usb-"+usb.label():SONY?"last":"shared",lastTest).apply();
             message="8 / 8 "+(usb.armed?"USB rates":SONY?"direct":"shared inputs")+"   ·   "+underruns+" underruns";
             frame=0;
             item=fixture(0);

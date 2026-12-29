@@ -24,7 +24,14 @@ final class EqSession {
         }
         enabled=p.getBoolean("enabled",false);
     }
-    static SharedPreferences prefs(Context c){return c.getSharedPreferences(PREFS,Context.MODE_PRIVATE);}
+    static final String BY_MODEL="eq_by_model";
+    private static volatile String profile=PREFS;
+    static void selectModel(Context c,String model){
+        boolean separate=!model.isEmpty() && c.getSharedPreferences("zone",Context.MODE_PRIVATE)
+                .getBoolean(BY_MODEL,false);
+        profile=separate?PREFS+"-"+model:PREFS;
+    }
+    static SharedPreferences prefs(Context c){return c.getSharedPreferences(profile,Context.MODE_PRIVATE);}
     void save(SharedPreferences p){
         synchronized(EqSession.class){
             p.edit().putString(A,slots[0].stored()).putString(B,slots[1].stored())
